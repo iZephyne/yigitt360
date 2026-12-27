@@ -36,16 +36,47 @@ jobs:
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-firebase/authentication@6 firebase@10.14.1
           npx cap add android
-          [ -f google-services.json ] && cp google-services.json android/app/google-services.json || true
-          npx cap sync android
+          test -f google-services.json
+          cp google-services.json android/app/google-services.json
 
-      - name: Configure AndroidManifest permissions
+      - name: Configure Gradle & Google Services
         run: |
           python3 - << 'EOF'
-          path = "android/app/src/main/AndroidManifest.xml"
-          with open(path, "r", encoding="utf-8") as f:
-              xml = f.read()
+          # 1) variables.gradle: rgcfaIncludeGoogle = true
+          vpath = "android/variables.gradle"
+          with open(vpath, "r", encoding="utf-8") as f:
+              vtxt = f.read()
+          if "rgcfaIncludeGoogle" not in vtxt:
+              vtxt = vtxt.replace("ext {", "ext {\n    rgcfaIncludeGoogle = true", 1)
+          with open(vpath, "w", encoding="utf-8") as f:
+              f.write(vtxt)
 
+          # 2) android/build.gradle: google-services classpath
+          bpath = "android/build.gradle"
+          with open(bpath, "r", encoding="utf-8") as f:
+              btxt = f.read()
+          if "com.google.gms:google-services" not in btxt:
+              btxt = btxt.replace(
+                  "dependencies {",
+                  "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'",
+                  1,
+              )
+          with open(bpath, "w", encoding="utf-8") as f:
+              f.write(btxt)
+
+          # 3) android/app/build.gradle: apply plugin
+          apath = "android/app/build.gradle"
+          with open(apath, "r", encoding="utf-8") as f:
+              atxt = f.read()
+          if "apply plugin: 'com.google.gms.google-services'" not in atxt:
+              atxt += "\napply plugin: 'com.google.gms.google-services'\n"
+          with open(apath, "w", encoding="utf-8") as f:
+              f.write(atxt)
+
+          # 4) AndroidManifest permissions
+          mpath = "android/app/src/main/AndroidManifest.xml"
+          with open(mpath, "r", encoding="utf-8") as f:
+              xml = f.read()
           perms = [
               '<uses-permission android:name="android.permission.INTERNET" />',
               '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
@@ -54,10 +85,10 @@ jobs:
           for p in perms:
               if p not in xml:
                   xml = xml.replace("<application", p + "\n    <application", 1)
-
-          with open(path, "w", encoding="utf-8") as f:
+          with open(mpath, "w", encoding="utf-8") as f:
               f.write(xml)
           EOF
+          npx cap sync android
 
       - name: Build Debug APK
         run: |
@@ -68,7 +99,7 @@ jobs:
       - name: Print Debug SHA-1 for Firebase
         run: |
           cd android
-          ./gradlew signingReport | grep -E "Variant: debug|SHA1:|SHA-256:" || ./gradlew signingReport
+          ./gradlew signingReport | grep -E "Variant: debug|SHA1:|SHA-256:" || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
