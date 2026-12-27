@@ -37,6 +37,11 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Android Konum Izinlerini Ekle
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>|' "$MANIFEST"
+
       - name: Android Debug APK derle
         working-directory: android
         run: |
