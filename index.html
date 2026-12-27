@@ -496,33 +496,65 @@
 
     async function signInWithGoogle() {
       if (!fbAuth) { showToast('Firebase Auth yüklenemedi'); return; }
+      const nativeAuth = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
+      if (nativeAuth && typeof nativeAuth.signInWithGoogle === 'function') {
+        try {
+          const result = await nativeAuth.signInWithGoogle();
+          const idToken = result && result.credential && result.credential.idToken;
+          if (idToken) {
+            const cred = firebase.auth.GoogleAuthProvider.credential(idToken);
+            const res = await fbAuth.signInWithCredential(cred);
+            applySignedInUser(res.user);
+            showLoginSuccessBanner(res.user);
+          } else if (result && result.user) {
+            const u = {
+              uid: result.user.uid,
+              displayName: result.user.displayName,
+              email: result.user.email,
+              phoneNumber: result.user.phoneNumber,
+              photoURL: result.user.photoUrl || result.user.photoURL
+            };
+            applySignedInUser(u);
+            showLoginSuccessBanner(u);
+          } else {
+            throw new Error('Google kimlik bilgisi alınamadı');
+          }
+          if (!state.onboarded) renderObStep(2);
+          else openProfileModal();
+          return;
+        } catch (nativeErr) {
+          showToast('Google girişi: ' + (nativeErr && (nativeErr.message || nativeErr.code) || 'İptal edildi'));
+          return;
+        }
+      }
+
+      const isWebView = /; wv\)|Capacitor/i.test(navigator.userAgent);
+      if (isWebView) {
+        showModal('Yeni APK Gerekli', `
+          <div class="text-center py-2">
+            <p class="text-xs y-muted mb-3">Chrome'daki <b>missing initial state</b> hatasını kalıcı olarak bitirmek için Google girişi artık doğrudan <b>Android Native</b> olarak çalışıyor. Yeni <b>build-apk.yml</b> ile derlenmiş APK'yı kurunca Chrome açılmadan telefonun kendi Google hesap seçici penceresi açılacak.</p>
+            <button id="btn-ok-native-info" class="w-full py-2.5 rounded-xl bg-violet-600 text-white text-xs font-black">Tamam</button>
+          </div>
+        `);
+        document.getElementById('btn-ok-native-info').addEventListener('click', closeModal);
+        return;
+      }
+
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      const isWebView = /; wv\)|Capacitor/i.test(navigator.userAgent);
       try {
         const res = await fbAuth.signInWithPopup(provider);
         applySignedInUser(res.user);
         showLoginSuccessBanner(res.user);
         if (!state.onboarded) renderObStep(2);
         else openProfileModal();
-      } catch (popupErr) {
-        if (isWebView || (popupErr && (popupErr.code === 'auth/popup-blocked' || popupErr.code === 'auth/operation-not-supported-in-this-environment'))) {
-          try {
-            showToast('Google girişine yönlendiriliyorsun...');
-            await fbAuth.signInWithRedirect(provider);
-            return;
-          } catch (redirErr) {
-            showToast('Google giriş hatası: ' + (redirErr.code || 'Bilinmiyor'));
-            return;
-          }
-        }
-        const err = popupErr;
+      } catch (err) {
         if (err && err.code === 'auth/operation-not-allowed') {
           showToast('Firebase Console → Authentication → Google seçeneğini açmalısın.');
         } else if (err && err.code === 'auth/unauthorized-domain') {
           showToast('Firebase Auth → Authorized domains içine izephyne.github.io ekle.');
         } else {
-          showToast('Google girişi hatası: ' + (err.code || err.message || 'Bilinmiyor'));
+          showToast('Google girişi hatası: ' + ((err && (err.code || err.message)) || 'Bilinmiyor'));
         }
       }
     }
