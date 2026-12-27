@@ -1,0 +1,8 @@
+{
+  "appId": "com.yigit360.app",
+  "appName": "Yiğit360",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
