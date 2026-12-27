@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#5B3DF5" />
-  <title>Yiğit360 — Aile Konum ve Güvenlik Uygulaması</title>
+  <title>Yiğit360 — Aile Konum ve Güvenlik</title>
+  <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -18,62 +19,63 @@
     :root {
       --y-primary: #5B3DF5;
       --y-primary-2: #7C3AED;
-      --y-primary-soft: #F1EDFF;
-      --y-surface: rgba(255, 255, 255, 0.94);
+      --y-primary-soft: #EFEBFF;
+      --y-surface: #FFFFFF;
       --y-card: #FFFFFF;
-      --y-card-alt: #F7F6FC;
-      --y-border: rgba(91, 61, 245, 0.12);
+      --y-card-alt: #F5F4FA;
+      --y-border: rgba(91, 61, 245, 0.14);
       --y-text: #140F2D;
-      --y-muted: #686482;
+      --y-muted: #65607E;
       --y-green: #10B981;
       --y-amber: #F59E0B;
       --y-red: #EF4444;
     }
 
     body.dark-mode {
-      --y-primary-soft: rgba(124, 58, 237, 0.22);
-      --y-surface: rgba(18, 15, 36, 0.94);
-      --y-card: #1C1838;
-      --y-card-alt: #252048;
-      --y-border: rgba(167, 139, 250, 0.18);
+      --y-primary-soft: rgba(124, 58, 237, 0.24);
+      --y-surface: #14112B;
+      --y-card: #1E1A3B;
+      --y-card-alt: #27224B;
+      --y-border: rgba(167, 139, 250, 0.20);
       --y-text: #F5F3FF;
-      --y-muted: #A6A0C4;
+      --y-muted: #ABA5C9;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     html, body {
       margin: 0; padding: 0; height: 100%; width: 100%;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       overflow: hidden;
-      background: #0f0d1f;
+      background: #140F2D;
       color: var(--y-text);
     }
 
+    /* Fast GPU-composited map without heavy blur filters */
     #map {
       position: absolute; inset: 0; width: 100%; height: 100%;
-      min-height: 480px; z-index: 1; background: #e5e7eb;
-      transition: filter 0.3s ease;
+      min-height: 460px; z-index: 1; background: #e8eaed;
     }
     body.dark-mode #map .leaflet-tile-pane {
-      filter: brightness(0.76) invert(1) contrast(0.92) hue-rotate(205deg) saturate(0.45);
+      filter: brightness(0.8) invert(1) contrast(0.92) hue-rotate(205deg) saturate(0.45);
     }
 
     .leaflet-control-zoom { display: none !important; }
     .leaflet-control-attribution {
       font-size: 9px !important;
-      background: rgba(255,255,255,0.72) !important;
+      background: rgba(255,255,255,0.82) !important;
       color: #333 !important;
-      border-radius: 8px 0 0 0;
+      border-radius: 6px 0 0 0;
     }
 
-    /* Glass Surfaces */
-    .y-glass {
+    /* Lightweight crisp panels (NO heavy backdrop-blur that lags Android WebView!) */
+    .y-panel {
       background: var(--y-surface);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--y-border);
-      box-shadow: 0 10px 30px rgba(20, 15, 45, 0.16);
+      box-shadow: 0 6px 24px rgba(20, 15, 45, 0.14);
       color: var(--y-text);
     }
 
@@ -91,99 +93,84 @@
 
     .y-muted { color: var(--y-muted); }
 
-    /* Custom Member Markers */
+    /* Custom Member Markers — GPU composited */
     .y-marker-wrap {
       display: flex; flex-direction: column; align-items: center;
-      cursor: pointer; transition: transform 0.25s cubic-bezier(.22,1,.36,1);
+      cursor: pointer; transform: translateZ(0); will-change: transform;
     }
-    .y-marker-wrap:hover { transform: translateY(-4px) scale(1.07); }
-
     .y-marker-ring {
-      width: 50px; height: 50px; border-radius: 9999px; padding: 3px;
-      background: #fff; box-shadow: 0 8px 22px rgba(20,15,45,0.32);
+      width: 48px; height: 48px; border-radius: 9999px; padding: 3px;
+      background: #fff; box-shadow: 0 5px 14px rgba(20,15,45,0.28);
       position: relative; display: flex; align-items: center; justify-content: center;
     }
     .y-marker-ring.is-selected {
-      background: linear-gradient(135deg, #5B3DF5, #EC4899);
-      box-shadow: 0 0 0 5px rgba(91,61,245,0.28), 0 10px 26px rgba(91,61,245,0.45);
-    }
-    .y-marker-ring.is-driving::after {
-      content: ''; position: absolute; inset: -6px; border-radius: 9999px;
-      border: 2.5px solid rgba(91,61,245,0.65); animation: radarPulse 1.7s infinite;
+      background: #5B3DF5;
+      box-shadow: 0 0 0 4px rgba(91,61,245,0.32), 0 6px 18px rgba(91,61,245,0.4);
     }
     .y-marker-ring.is-sos {
-      background: #EF4444; animation: sosPulse 1s infinite;
+      background: #EF4444;
+      animation: sosPulse 1.1s infinite;
     }
     .y-marker-avatar {
       width: 100%; height: 100%; border-radius: 9999px;
       display: flex; align-items: center; justify-content: center;
-      color: #fff; font-weight: 800; font-size: 16px;
+      color: #fff; font-weight: 800; font-size: 15px;
     }
     .y-marker-pin {
       width: 0; height: 0; margin-top: -1px;
-      border-left: 7px solid transparent; border-right: 7px solid transparent;
-      border-top: 9px solid #fff;
+      border-left: 6px solid transparent; border-right: 6px solid transparent;
+      border-top: 8px solid #fff;
     }
-    .y-marker-ring.is-selected + .y-marker-pin { border-top-color: #7C3AED; }
+    .y-marker-ring.is-selected + .y-marker-pin { border-top-color: #5B3DF5; }
     .y-marker-ring.is-sos + .y-marker-pin { border-top-color: #EF4444; }
 
     .y-marker-badge {
-      position: absolute; top: -6px; right: -14px;
+      position: absolute; top: -6px; right: -12px;
       background: #140F2D; color: #fff; font-size: 10px; font-weight: 800;
-      padding: 2px 6px; border-radius: 9999px; border: 2px solid #fff;
-      white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+      padding: 1px 6px; border-radius: 9999px; border: 2px solid #fff;
+      white-space: nowrap;
     }
-    .y-marker-badge.speed { background: linear-gradient(135deg, #5B3DF5, #7C3AED); }
+    .y-marker-badge.speed { background: #5B3DF5; }
     .y-marker-badge.sos { background: #EF4444; }
 
     .y-marker-label {
-      margin-top: 2px; padding: 2px 8px; border-radius: 9999px;
-      background: rgba(255,255,255,0.95); color: #140F2D;
-      font-size: 11px; font-weight: 800; white-space: nowrap;
+      margin-top: 2px; padding: 1px 7px; border-radius: 9999px;
+      background: #FFFFFF; color: #140F2D;
+      font-size: 10px; font-weight: 800; white-space: nowrap;
       display: flex; align-items: center; gap: 4px;
-      box-shadow: 0 3px 10px rgba(20,15,45,0.18);
+      box-shadow: 0 2px 6px rgba(20,15,45,0.16);
     }
 
     .y-place-pill {
       display: inline-flex; align-items: center; gap: 5px;
       width: max-content; white-space: nowrap;
-      padding: 3px 9px; border-radius: 9999px;
-      background: rgba(255,255,255,0.95); color: #140F2D;
+      padding: 3px 8px; border-radius: 9999px;
+      background: #FFFFFF; color: #140F2D;
       font-size: 11px; font-weight: 800;
       border: 1.5px solid #5B3DF5;
-      box-shadow: 0 4px 12px rgba(20,15,45,0.18);
+      box-shadow: 0 2px 8px rgba(20,15,45,0.15);
     }
 
-    @keyframes radarPulse {
-      0% { transform: scale(1); opacity: 0.9; }
-      100% { transform: scale(1.48); opacity: 0; }
-    }
     @keyframes sosPulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.8); }
-      50% { box-shadow: 0 0 0 14px rgba(239,68,68,0); }
+      50% { box-shadow: 0 0 0 12px rgba(239,68,68,0); }
     }
-    @keyframes bannerFlash {
-      0%, 100% { background-color: #DC2626; }
-      50% { background-color: #991B1B; }
-    }
-    .sos-flash { animation: bannerFlash 1.2s ease-in-out infinite; }
 
-    .y-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-    .y-scroll::-webkit-scrollbar-track { background: transparent; }
+    .y-scroll {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .y-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
     .y-scroll::-webkit-scrollbar-thumb { background: rgba(124,58,237,0.28); border-radius: 9999px; }
 
     #main-sheet {
-      transition: height 0.26s cubic-bezier(.22,1,.36,1), background-color 0.22s ease;
       transform: translateZ(0);
-      will-change: height, transform;
-    }
-    .y-marker-wrap {
-      transform: translateZ(0);
-      will-change: transform;
+      will-change: height;
+      transition: height 0.22s cubic-bezier(.22,1,.36,1);
     }
     @media (max-width: 767px) {
-      #main-sheet.sheet-collapsed { height: 158px !important; }
-      #main-sheet.sheet-half { height: 48vh !important; }
+      #main-sheet.sheet-collapsed { height: 152px !important; }
+      #main-sheet.sheet-half { height: 46vh !important; }
       #main-sheet.sheet-expanded { height: 84vh !important; }
     }
 
@@ -191,9 +178,10 @@
   </style>
 </head>
 <body class="relative h-screen w-screen overflow-hidden select-none">
+
   <!-- First-Launch Onboarding Wizard Overlay -->
   <div id="onboarding-overlay" class="hidden fixed inset-0 z-[2000] bg-gradient-to-br from-[#140F2D] via-[#2B1969] to-[#5B3DF5] text-white flex items-center justify-center p-4 overflow-y-auto">
-    <div class="w-full max-w-md bg-white/10 backdrop-blur-2xl border border-white/20 rounded-[32px] p-6 shadow-2xl">
+    <div class="w-full max-w-md bg-[#1D1645] border border-white/20 rounded-[28px] p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-5">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#5B3DF5] via-[#7C3AED] to-[#10B981] flex items-center justify-center shadow-lg">
@@ -204,237 +192,188 @@
             <div class="text-[10px] text-violet-200 font-semibold mt-0.5">Aile Güvenliği • İlk Kurulum</div>
           </div>
         </div>
-        <div id="ob-step-dots" class="flex items-center gap-1.5">
-          <span class="w-5 h-1.5 rounded-full bg-white"></span>
-          <span class="w-2 h-1.5 rounded-full bg-white/30"></span>
-          <span class="w-2 h-1.5 rounded-full bg-white/30"></span>
-          <span class="w-2 h-1.5 rounded-full bg-white/30"></span>
-        </div>
+        <div id="ob-step-dots" class="flex items-center gap-1.5"></div>
       </div>
       <div id="ob-body"></div>
     </div>
   </div>
 
-
   <!-- Fullscreen Interactive Map -->
   <div id="map"></div>
 
-  <!-- Active SOS Global Banner -->
-  <div id="sos-banner" class="hidden fixed top-0 left-0 right-0 z-[1300] sos-flash text-white px-4 py-2.5 flex items-center justify-between shadow-2xl">
-    <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+  <!-- Active SOS Banner -->
+  <div id="sos-banner" class="hidden fixed top-0 left-0 right-0 z-[1300] bg-red-600 text-white px-4 py-2.5 flex items-center justify-between shadow-xl">
+    <div class="flex items-center gap-2 text-xs font-extrabold">
       <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
-      <span>YİĞİT360 SOS AKTİF — Canlı konumunuz aileyle paylaşılıyor</span>
+      <span>YİĞİT360 SOS AKTİF — Canlı konum paylaşılıyor</span>
     </div>
-    <button id="btn-cancel-sos-banner" class="px-3 py-1 rounded-full bg-white text-red-700 text-xs font-extrabold hover:bg-red-50 transition">
-      İptal Et
-    </button>
+    <button id="btn-cancel-sos-banner" class="px-3 py-1 rounded-full bg-white text-red-700 text-xs font-extrabold">İptal</button>
   </div>
 
   <!-- Pick Place Banner -->
-  <div id="pick-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[1200] bg-[#140F2D] text-white px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-3 text-xs font-bold">
+  <div id="pick-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[1200] bg-[#140F2D] text-white px-4 py-2 rounded-full shadow-2xl flex items-center gap-3 text-xs font-bold whitespace-nowrap">
     <i data-lucide="map-pin" class="w-4 h-4 text-violet-400"></i>
-    <span>Haritada yeni yerin merkezine dokunun</span>
-    <button id="btn-cancel-pick" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 rounded-full text-[11px]">Vazgeç</button>
+    <span>Haritada yerin merkezine dokun</span>
+    <button id="btn-cancel-pick" class="px-2.5 py-0.5 bg-white/20 rounded-full text-[11px]">Vazgeç</button>
   </div>
 
-  <!-- Floating Top Bar -->
-  <header id="top-bar" class="fixed top-3 left-3 right-3 z-[900] flex items-center justify-between gap-2 pointer-events-none transition-all">
-    <div class="flex items-center gap-2 pointer-events-auto">
-      <div class="y-glass rounded-full pl-1.5 pr-1 py-1 flex items-center gap-1.5">
-        <!-- Yiğit360 Emblem -->
-        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-[#5B3DF5] via-[#7C3AED] to-[#10B981] flex items-center justify-center shadow-md shrink-0">
-          <span class="text-white font-black text-[11px] tracking-tighter leading-none">Y<span class="text-[8px] font-extrabold opacity-90">360</span></span>
+  <!-- Floating Top Bar (Mobile Optimized!) -->
+  <header id="top-bar" class="fixed top-2.5 left-2.5 right-2.5 z-[900] flex items-center justify-between gap-2 pointer-events-none">
+    <div class="flex items-center gap-1.5 pointer-events-auto min-w-0">
+      <div class="y-panel rounded-full pl-1.5 pr-1 py-1 flex items-center gap-1.5 min-w-0">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-[#5B3DF5] via-[#7C3AED] to-[#10B981] flex items-center justify-center shrink-0">
+          <span class="text-white font-black text-[10px] tracking-tighter">Y<span class="text-[8px]">360</span></span>
         </div>
-        <button id="btn-circle-switcher" class="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full hover:bg-violet-500/10 transition text-left">
-          <div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-sm font-black tracking-tight leading-none">Yiğit360</span>
-              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white leading-none">PRO</span>
+        <button id="btn-circle-switcher" class="flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full text-left min-w-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1">
+              <span class="text-xs sm:text-sm font-black leading-none truncate">Yiğit360</span>
+              <span id="cloud-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="Bağlantı durumu"></span>
             </div>
-            <div id="active-circle-subtitle" class="text-[10px] font-bold y-muted leading-tight mt-0.5">Aile Çevresi • 4 üye</div>
+            <div id="active-circle-subtitle" class="text-[10px] font-bold y-muted leading-tight truncate">Yükleniyor...</div>
           </div>
-          <i data-lucide="chevron-down" class="w-4 h-4 text-[#7C3AED]"></i>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#7C3AED] shrink-0"></i>
         </button>
-      </div>
-
-      <div id="ghost-pill" class="hidden y-glass rounded-full px-3 py-1.5 text-[11px] font-extrabold text-amber-600 flex items-center gap-1.5 border-amber-400/50">
-        <i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>Hayalet Modu</span>
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5 pointer-events-auto">
-      <button id="btn-theme-toggle" title="Karanlık / Aydınlık Mod" class="y-glass w-10 h-10 rounded-full flex items-center justify-center hover:scale-105 transition">
-        <i data-lucide="moon" id="theme-icon" class="w-4.5 h-4.5"></i>
+    <div class="flex items-center gap-1.5 pointer-events-auto shrink-0">
+      <!-- ALWAYS VISIBLE REAL GPS BUTTON ON MOBILE & DESKTOP -->
+      <button id="btn-real-gps" title="Gerçek GPS Canlı Takip" class="y-panel h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-extrabold text-emerald-600">
+        <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+        <span id="gps-btn-label">GPS</span>
       </button>
-      <button id="btn-real-gps" title="Gerçek GPS Konumumu Al" class="y-glass h-10 px-3 rounded-full flex items-center gap-1.5 text-xs font-extrabold text-emerald-600 hover:scale-105 transition hidden sm:flex">
-        <i data-lucide="crosshair" class="w-4 h-4"></i><span>GPS</span>
+      <button id="btn-theme-toggle" title="Tema" class="y-panel w-9 h-9 rounded-full flex items-center justify-center">
+        <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
       </button>
-      <button id="btn-invite-top" title="Davet Kodu" class="y-glass w-10 h-10 rounded-full flex items-center justify-center text-[#7C3AED] hover:scale-105 transition">
-        <i data-lucide="user-plus" class="w-4.5 h-4.5"></i>
+      <button id="btn-notif" title="Bildirimler" class="relative y-panel w-9 h-9 rounded-full flex items-center justify-center">
+        <i data-lucide="bell" class="w-4 h-4"></i>
+        <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#5B3DF5] text-white text-[9px] font-black flex items-center justify-center">0</span>
       </button>
-      <button id="btn-notif" title="Bildirimler" class="relative y-glass w-10 h-10 rounded-full flex items-center justify-center hover:scale-105 transition">
-        <i data-lucide="bell" class="w-4.5 h-4.5"></i>
-        <span id="notif-badge" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#5B3DF5] text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white">3</span>
-      </button>
-      <button id="btn-settings" title="Ayarlar ve APK Rehberi" class="y-glass w-10 h-10 rounded-full flex items-center justify-center hover:scale-105 transition">
-        <i data-lucide="settings" class="w-4.5 h-4.5"></i>
+      <button id="btn-settings" title="Ayarlar" class="y-panel w-9 h-9 rounded-full flex items-center justify-center">
+        <i data-lucide="settings" class="w-4 h-4"></i>
       </button>
     </div>
   </header>
 
-  <!-- Circle Switcher Dropdown -->
-  <div id="circle-dropdown" class="hidden fixed top-16 left-3 z-[1050] w-72 y-glass rounded-3xl overflow-hidden shadow-2xl">
+  <!-- Circle Dropdown -->
+  <div id="circle-dropdown" class="hidden fixed top-14 left-2.5 z-[1050] w-72 y-panel rounded-3xl overflow-hidden shadow-2xl">
     <div class="px-4 py-3 border-b border-[var(--y-border)] flex items-center justify-between">
-      <span class="text-[11px] font-extrabold uppercase tracking-wider y-muted">Çevrelerim</span>
-      <button id="btn-new-circle" class="text-xs font-extrabold text-[#7C3AED] hover:underline flex items-center gap-1">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider y-muted">Aile Çevrelerim</span>
+      <button id="btn-new-circle" class="text-xs font-extrabold text-[#7C3AED] flex items-center gap-1">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i> Yeni
       </button>
     </div>
     <div id="circle-list" class="p-2 space-y-1 max-h-56 overflow-y-auto y-scroll"></div>
     <div class="p-2 border-t border-[var(--y-border)] flex gap-2">
-      <button id="btn-join-circle" class="flex-1 py-2 rounded-xl y-card-alt text-xs font-extrabold hover:opacity-90">Kod ile Katıl</button>
-      <button id="btn-invite-drop" class="flex-1 py-2 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-xs font-extrabold">Davet Kodu</button>
+      <button id="btn-join-circle" class="flex-1 py-2 rounded-xl y-card-alt text-xs font-extrabold">Kod ile Katıl</button>
+      <button id="btn-invite-drop" class="flex-1 py-2 rounded-xl bg-[#5B3DF5] text-white text-xs font-extrabold">Davet Kodu</button>
     </div>
   </div>
 
   <!-- Right Floating Map Controls -->
-  <div class="fixed right-3 top-20 z-[850] flex flex-col gap-2">
-    <button id="btn-layer" title="Harita Katmanı" class="y-glass w-10 h-10 rounded-full flex items-center justify-center hover:scale-105 transition">
-      <i data-lucide="layers" class="w-4.5 h-4.5"></i>
+  <div class="fixed right-2.5 top-16 z-[850] flex flex-col gap-1.5">
+    <button id="btn-layer" title="Harita Katmanı" class="y-panel w-9 h-9 rounded-full flex items-center justify-center">
+      <i data-lucide="layers" class="w-4 h-4"></i>
     </button>
-    <button id="btn-fit" title="Tümünü Göster" class="y-glass w-10 h-10 rounded-full flex items-center justify-center hover:scale-105 transition">
+    <button id="btn-fit" title="Tüm Üyeleri Göster" class="y-panel w-9 h-9 rounded-full flex items-center justify-center">
       <i data-lucide="maximize-2" class="w-4 h-4"></i>
     </button>
-    <button id="btn-locate-me" title="Konumuma Git" class="y-glass w-10 h-10 rounded-full flex items-center justify-center text-[#7C3AED] hover:scale-105 transition">
+    <button id="btn-locate-me" title="Konumuma Odakla" class="y-panel w-9 h-9 rounded-full flex items-center justify-center text-[#5B3DF5]">
       <i data-lucide="navigation" class="w-4 h-4"></i>
     </button>
-    <button id="btn-sim" title="Canlı Hareket Simülasyonu" class="y-glass w-10 h-10 rounded-full flex items-center justify-center text-emerald-500 hover:scale-105 transition">
-      <i data-lucide="play" id="sim-icon" class="w-4 h-4"></i>
-    </button>
-    <button id="btn-zoom-in" class="y-glass w-10 h-10 rounded-full flex items-center justify-center font-black text-lg leading-none hover:scale-105 transition">+</button>
-    <button id="btn-zoom-out" class="y-glass w-10 h-10 rounded-full flex items-center justify-center font-black text-lg leading-none hover:scale-105 transition">−</button>
+    <button id="btn-zoom-in" class="y-panel w-9 h-9 rounded-full flex items-center justify-center font-black text-base leading-none">+</button>
+    <button id="btn-zoom-out" class="y-panel w-9 h-9 rounded-full flex items-center justify-center font-black text-base leading-none">−</button>
   </div>
 
   <!-- Layer Popover -->
-  <div id="layer-popover" class="hidden fixed right-16 top-20 z-[1050] y-glass rounded-2xl p-2 w-44 space-y-1 shadow-2xl">
-    <button data-layer="street" class="layer-opt w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 bg-[#5B3DF5] text-white">
-      <i data-lucide="map" class="w-3.5 h-3.5"></i> Sokak Haritası
-    </button>
-    <button data-layer="satellite" class="layer-opt w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-violet-500/10">
-      <i data-lucide="globe" class="w-3.5 h-3.5"></i> Uydu Görünümü
-    </button>
-    <button data-layer="topo" class="layer-opt w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-violet-500/10">
-      <i data-lucide="mountain" class="w-3.5 h-3.5"></i> Arazi (Topo)
-    </button>
+  <div id="layer-popover" class="hidden fixed right-14 top-16 z-[1050] y-panel rounded-2xl p-1.5 w-40 space-y-1 shadow-2xl">
+    <button data-layer="street" class="layer-opt w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold bg-[#5B3DF5] text-white">Sokak</button>
+    <button data-layer="satellite" class="layer-opt w-full text-left px-3 py-2 rounded-xl text-xs font-bold">Uydu</button>
+    <button data-layer="topo" class="layer-opt w-full text-left px-3 py-2 rounded-xl text-xs font-bold">Arazi (Topo)</button>
   </div>
 
-  <!-- Simulation Badge -->
-  <div id="sim-pill" class="hidden fixed right-3 bottom-24 md:bottom-4 z-[850] bg-[#140F2D]/92 backdrop-blur-md text-white px-3.5 py-2 rounded-full shadow-xl text-xs font-bold flex items-center gap-2">
-    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-    <span id="sim-text">Canlı simülasyon açık</span>
-  </div>
-
-  <!-- Main Floating Panel (Desktop Left Sidebar / Mobile Bottom Sheet) -->
+  <!-- Main Panel (Desktop Left Sidebar / Mobile Bottom Sheet) -->
   <aside id="main-sheet"
-    class="sheet-half fixed z-[880] left-0 right-0 bottom-0 md:left-3 md:top-16 md:bottom-3 md:right-auto md:w-[404px] md:h-auto y-glass rounded-t-3xl md:rounded-[28px] flex flex-col overflow-hidden">
+    class="sheet-half fixed z-[880] left-0 right-0 bottom-0 md:left-3 md:top-16 md:bottom-3 md:right-auto md:w-[392px] md:h-auto y-panel rounded-t-3xl md:rounded-[26px] flex flex-col overflow-hidden">
 
-    <!-- Mobile Drag Handle -->
+    <!-- Mobile Sheet Handle -->
     <div id="sheet-handle" class="md:hidden flex flex-col items-center pt-2.5 pb-1 cursor-pointer shrink-0">
-      <div class="w-11 h-1.5 rounded-full bg-gray-400/50"></div>
+      <div class="w-10 h-1.5 rounded-full bg-gray-400/50"></div>
     </div>
 
     <!-- Scrollable Body -->
-    <div id="sheet-content" class="flex-1 overflow-y-auto y-scroll px-4 pt-3 pb-2"></div>
+    <div id="sheet-content" class="flex-1 overflow-y-auto y-scroll px-4 pt-2 pb-2"></div>
 
-    <!-- Bottom 5-Tab Navigation Bar -->
-    <nav class="shrink-0 border-t border-[var(--y-border)] px-1.5 pt-2 pb-2.5 flex items-center justify-around bg-[var(--y-card)]/85 backdrop-blur-md">
-      <button data-tab="konum" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl transition">
-        <i data-lucide="map-pin" class="w-5 h-5"></i>
-        <span class="text-[10px] font-extrabold">Konum</span>
+    <!-- Bottom 5-Tab Navigation -->
+    <nav class="shrink-0 border-t border-[var(--y-border)] px-1.5 pt-1.5 pb-2 flex items-center justify-around bg-[var(--y-card)]">
+      <button data-tab="konum" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl">
+        <i data-lucide="map-pin" class="w-5 h-5"></i><span class="text-[10px] font-extrabold">Konum</span>
       </button>
-      <button data-tab="surus" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl transition">
-        <i data-lucide="car" class="w-5 h-5"></i>
-        <span class="text-[10px] font-bold">Sürüş</span>
+      <button data-tab="surus" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl">
+        <i data-lucide="car" class="w-5 h-5"></i><span class="text-[10px] font-bold">Sürüş</span>
       </button>
-      <button data-tab="guvenlik" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl transition">
-        <i data-lucide="shield-alert" class="w-5 h-5"></i>
-        <span class="text-[10px] font-bold">Güvenlik</span>
+      <button data-tab="guvenlik" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl">
+        <i data-lucide="shield-alert" class="w-5 h-5"></i><span class="text-[10px] font-bold">Güvenlik</span>
       </button>
-      <button data-tab="yerler" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl transition">
-        <i data-lucide="home" class="w-5 h-5"></i>
-        <span class="text-[10px] font-bold">Yerler</span>
+      <button data-tab="yerler" class="nav-tab flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl">
+        <i data-lucide="home" class="w-5 h-5"></i><span class="text-[10px] font-bold">Yerler</span>
       </button>
-      <button data-tab="sohbet" class="nav-tab relative flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl transition">
-        <i data-lucide="message-circle" class="w-5 h-5"></i>
-        <span class="text-[10px] font-bold">Sohbet</span>
-        <span id="tab-chat-dot" class="absolute top-1 right-2 w-2 h-2 rounded-full bg-red-500"></span>
+      <button data-tab="sohbet" class="nav-tab relative flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl">
+        <i data-lucide="message-circle" class="w-5 h-5"></i><span class="text-[10px] font-bold">Sohbet</span>
+        <span id="tab-chat-dot" class="hidden absolute top-1 right-2 w-2 h-2 rounded-full bg-red-500"></span>
       </button>
     </nav>
   </aside>
 
   <!-- Notifications Drawer -->
-  <div id="drawer-backdrop" class="hidden fixed inset-0 bg-black/35 backdrop-blur-[2px] z-[1100]"></div>
-  <section id="notif-drawer" class="hidden fixed top-0 right-0 bottom-0 w-full max-w-[380px] y-glass z-[1150] flex flex-col shadow-2xl">
+  <div id="drawer-backdrop" class="hidden fixed inset-0 bg-black/40 z-[1100]"></div>
+  <section id="notif-drawer" class="hidden fixed top-0 right-0 bottom-0 w-full max-w-[360px] y-panel z-[1150] flex flex-col shadow-2xl">
     <div class="px-5 py-4 border-b border-[var(--y-border)] flex items-center justify-between">
       <h2 class="text-base font-black">Bildirimler</h2>
       <div class="flex items-center gap-2">
-        <button id="btn-clear-notifs" class="text-[11px] font-bold text-[#7C3AED] hover:underline">Temizle</button>
-        <button id="btn-close-drawer" class="w-8 h-8 rounded-full hover:bg-violet-500/10 flex items-center justify-center">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <button id="btn-clear-notifs" class="text-[11px] font-bold text-[#7C3AED]">Temizle</button>
+        <button id="btn-close-drawer" class="w-8 h-8 rounded-full flex items-center justify-center"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
     </div>
     <div id="notif-body" class="flex-1 overflow-y-auto y-scroll p-4 space-y-2.5"></div>
   </section>
 
-  <!-- Generic Modal -->
-  <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[1250] flex items-center justify-center p-4">
-    <div class="y-glass rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+  <!-- Modal -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/50 z-[1250] flex items-center justify-center p-4">
+    <div class="y-panel rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="px-5 py-4 border-b border-[var(--y-border)] flex items-center justify-between">
         <h3 id="modal-title" class="text-base font-black">Başlık</h3>
-        <button id="btn-close-modal" class="w-8 h-8 rounded-full hover:bg-violet-500/10 flex items-center justify-center">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+        <button id="btn-close-modal" class="w-8 h-8 rounded-full flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <div id="modal-body" class="p-5 max-h-[78vh] overflow-y-auto y-scroll"></div>
     </div>
   </div>
 
-  <!-- Toasts -->
-  <div id="toast-wrap" class="fixed top-16 left-1/2 -translate-x-1/2 z-[1400] flex flex-col items-center gap-2 pointer-events-none"></div>
+  <!-- Toast Container -->
+  <div id="toast-wrap" class="fixed top-14 left-1/2 -translate-x-1/2 z-[1400] flex flex-col items-center gap-1.5 pointer-events-none"></div>
 
   <script>
     // =========================================================
-    // YİĞİT360 — CORE CONFIG & DEFAULT ANKARA DATA
+    // YİĞİT360 v3 — REAL SENSORS, FIREBASE SYNC & 60FPS ENGINE
     // =========================================================
-    const STORAGE_KEY = 'yigit360_state_v2';
+    const STORAGE_KEY = 'yigit360_state_v3';
+    const FB_CFG_KEY = 'yigit360_firebase_cfg';
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAO0KXwzljNP0UkUgROrfD-ShBy6GXnpwE",
+      authDomain: "yigit360-f33a7.firebaseapp.com",
+      projectId: "yigit360-f33a7",
+      storageBucket: "yigit360-f33a7.firebasestorage.app",
+      messagingSenderId: "1048673918526",
+      appId: "1:1048673918526:web:77bc84059e056da4bafb6f",
+      measurementId: "G-46ZXHEWRDE"
+    };
 
     const ARCGIS_LAYERS = {
       street: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
       satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       topo: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'
-    };
-
-    const DRIVE_ROUTES = {
-      'm-baba': [
-        [39.986964, 32.864722],
-        [39.9785, 32.8560],
-        [39.9702, 32.8475],
-        [39.9615, 32.8382],
-        [39.9548, 32.8305],
-        [39.9507, 32.8257],
-        [39.9425, 32.8340],
-        [39.9355, 32.8455],
-        [39.9289, 32.8547]
-      ],
-      'm-kardes': [
-        [39.8931, 32.7850],
-        [39.8942, 32.7875],
-        [39.8950, 32.7862],
-        [39.8940, 32.7834],
-        [39.8924, 32.7839],
-        [39.8931, 32.7850]
-      ]
     };
 
     const DEFAULT_STATE = {
@@ -447,1379 +386,260 @@
       darkMode: false,
       ghostMode: false,
       crashDetection: true,
-      batterySaver: false,
       speedLimit: 110,
       sosActive: false,
       unreadChat: false,
+      deviceId: 'dev-' + Math.random().toString(36).slice(2, 10),
       userProfile: {
         name: '',
         role: 'Yönetici',
         color: '#5B3DF5',
         lat: 39.986964,
         lng: 32.864722,
+        accuracy: null,
+        speedKmh: 0,
+        battery: null,
+        charging: false,
         gpsGranted: false
       },
       emergencyContacts: [],
       circles: [],
+      speedSamples: [], // real recorded GPS speeds {t, v}
       notifications: []
     };
 
     let state = loadState();
-    let map, baseTileLayer, speedChart = null;
-    let memberMarkers = {}, placeLayers = [];
-    let simRunning = false, simIntervalId = null, simStep = 0;
-    let sosTimerId = null, pickPlaceMode = false;
+    let map, baseTileLayer, accuracyCircle = null, speedChart = null;
+    let memberMarkers = {};      // id -> L.Marker (in-place updated!)
+    let placeCircles = {};       // id -> L.Circle (in-place updated!)
+    let placeLabels = {};        // id -> L.Marker (in-place updated!)
+    let gpsWatchId = null;
+    let lastCloudPushAt = 0;
+    let lastPlaceStates = {};    // placeId -> boolean (inside?)
+    let pickPlaceMode = false;
+    let sosTimerId = null;
+    let saveTimer = null;
+    let fbApp = null, fbDb = null, fbReady = false;
+    let fbUnsubCircle = null, fbUnsubMembers = null, fbUnsubMsgs = null;
+    let obDraft = { name: '', role: 'Yönetici', color: '#5B3DF5', mode: 'create', circleName: '', joinCode: '', generatedCode: '' };
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return { ...DEFAULT_STATE, ...parsed };
+          return {
+            ...DEFAULT_STATE,
+            ...parsed,
+            userProfile: { ...DEFAULT_STATE.userProfile, ...(parsed.userProfile || {}) }
+          };
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
-    let saveTimer = null;
     function saveState() {
       if (saveTimer) clearTimeout(saveTimer);
       saveTimer = setTimeout(() => {
         try {
-          const toSave = { ...state, sosActive: false };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, sosActive: false }));
         } catch (e) {}
-      }, 180);
+      }, 400);
     }
 
-    const getCircle = () => state.circles.find(c => c.id === state.activeCircleId) || state.circles[0] || { id: 'none', name: 'Aile Çevresi', inviteCode: '---', members: [], places: [], messages: [], trips: [] };
-    const isSelf = (m) => m.id.startsWith('m-yigit');
+    const getCircle = () => state.circles.find(c => c.id === state.activeCircleId) || state.circles[0] || {
+      id: 'none', name: 'Aile Çevresi', inviteCode: '---', members: [], places: [], messages: [], trips: []
+    };
+    const getSelfId = () => state.deviceId;
+    const isSelf = (m) => m.id === state.deviceId;
 
-    // =========================================================
-    // MAP INIT & OVERLAYS
-    // =========================================================
-    function initMap() {
-      map = L.map('map', { center: [39.948, 32.838], zoom: 12, zoomControl: false, attributionControl: true });
-      baseTileLayer = L.tileLayer(ARCGIS_LAYERS[state.activeLayer] || ARCGIS_LAYERS.street, {
-        maxZoom: 19, attribution: 'Harita © Esri ArcGIS'
-      }).addTo(map);
-
-      map.on('click', (e) => {
-        if (pickPlaceMode) handleMapPick(e.latlng.lat, e.latlng.lng);
-      });
-
-      renderMapOverlays();
-      fitAllMembers(false);
+    // Fast icon updater scoped ONLY to the element that changed (prevents whole-DOM lag!)
+    function refreshIcons(rootEl) {
+      if (typeof lucide === 'undefined') return;
+      try {
+        if (rootEl) lucide.createIcons({ root: rootEl });
+        else lucide.createIcons();
+      } catch (e) {}
     }
 
-    function switchMapLayer(key) {
-      if (!ARCGIS_LAYERS[key]) return;
-      state.activeLayer = key;
-      map.removeLayer(baseTileLayer);
-      baseTileLayer = L.tileLayer(ARCGIS_LAYERS[key], { maxZoom: 19, attribution: 'Harita © Esri ArcGIS' }).addTo(map);
-      document.querySelectorAll('.layer-opt').forEach(btn => {
-        const active = btn.dataset.layer === key;
-        btn.className = `layer-opt w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 ${active ? 'bg-[#5B3DF5] text-white' : 'hover:bg-violet-500/10'}`;
-      });
-      document.getElementById('layer-popover').classList.add('hidden');
-      saveState();
-      showToast(key === 'satellite' ? 'Uydu görünümü' : key === 'topo' ? 'Arazi görünümü' : 'Sokak haritası');
+    // Haversine distance in meters
+    function distanceMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function renderMapOverlays() {
-      const circle = getCircle();
-      Object.values(memberMarkers).forEach(m => map.removeLayer(m));
-      memberMarkers = {};
-      placeLayers.forEach(l => map.removeLayer(l));
-      placeLayers = [];
-
-      // Geofence places
-      circle.places.forEach(pl => {
-        const geo = L.circle([pl.lat, pl.lng], {
-          color: pl.color, fillColor: pl.color, fillOpacity: 0.13,
-          weight: 2, dashArray: '6, 6', radius: pl.radius
-        }).addTo(map);
-        geo.on('click', () => {
-          state.activeTab = 'yerler'; updateNavTabs(); renderTabContent();
-          map.flyTo([pl.lat, pl.lng], 15, { duration: 0.65 });
-        });
-        placeLayers.push(geo);
-
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="y-place-pill" style="border-color:${pl.color}">
-                   <span style="width:7px;height:7px;border-radius:99px;background:${pl.color};display:inline-block;"></span>
-                   <span>${escapeHtml(pl.name)}</span>
-                 </div>`,
-          iconSize: null,
-          iconAnchor: [-10, 10]
-        });
-        const lbl = L.marker([pl.lat, pl.lng], { icon }).addTo(map);
-        lbl.on('click', () => {
-          state.activeTab = 'yerler'; updateNavTabs(); renderTabContent();
-          map.flyTo([pl.lat, pl.lng], 15, { duration: 0.65 });
-        });
-        placeLayers.push(lbl);
-      });
-
-      // Member markers
-      circle.members.forEach(m => {
-        const selected = state.selectedMemberId === m.id;
-        const selfSos = state.sosActive && isSelf(m);
-        const driving = m.status === 'driving';
-        const batColor = m.battery <= 25 ? '#EF4444' : m.battery <= 50 ? '#F59E0B' : '#10B981';
-
-        const badge = selfSos
-          ? `<span class="y-marker-badge sos">SOS</span>`
-          : driving
-          ? `<span class="y-marker-badge speed">${m.speed} km/s</span>`
-          : `<span class="y-marker-badge">%${m.battery}</span>`;
-
-        const html = `
-          <div class="y-marker-wrap">
-            <div class="y-marker-ring ${selected ? 'is-selected' : ''} ${driving ? 'is-driving' : ''} ${selfSos ? 'is-sos' : ''}">
-              <div class="y-marker-avatar" style="background:${isSelf(m) && state.ghostMode ? '#6B7280' : m.color}">
-                ${isSelf(m) && state.ghostMode ? '👻' : escapeHtml(m.short)}
-              </div>
-              ${badge}
-            </div>
-            <div class="y-marker-pin"></div>
-            <div class="y-marker-label">
-              <span style="width:6px;height:6px;border-radius:99px;background:${batColor};display:inline-block;"></span>
-              <span>${escapeHtml(m.name.split(' ')[0])}</span>
-            </div>
-          </div>`;
-
-        const icon = L.divIcon({ className: '', html, iconSize: [64, 74], iconAnchor: [32, 58] });
-        const marker = L.marker([m.lat, m.lng], { icon, zIndexOffset: selfSos ? 1200 : selected ? 1000 : 100 }).addTo(map);
-        marker.on('click', () => selectMember(m.id, true));
-        memberMarkers[m.id] = marker;
-      });
-    }
-
-    function fitAllMembers(animate = true) {
-      const circle = getCircle();
-      const coords = circle.members.map(m => [m.lat, m.lng]);
-      if (!coords.length) return;
-      const isDesktop = window.innerWidth >= 768;
-      map.fitBounds(L.latLngBounds(coords), {
-        paddingTopLeft: isDesktop ? [430, 80] : [40, 85],
-        paddingBottomRight: isDesktop ? [70, 60] : [40, 320],
-        maxZoom: 14, animate
-      });
-    }
-
-    function selectMember(id, fromMap = false) {
-      const m = getCircle().members.find(x => x.id === id);
-      if (!m) return;
-      state.selectedMemberId = id;
-      state.activeTab = 'konum';
-      updateNavTabs(); renderMapOverlays(); renderTabContent();
-      if (window.innerWidth < 768 && state.mobileSheetSize === 'collapsed') setMobileSheet('half');
-      const isDesktop = window.innerWidth >= 768;
-      map.flyTo([isDesktop ? m.lat : m.lat - 0.008, isDesktop ? m.lng - 0.018 : m.lng], fromMap ? 14 : 14.5, { duration: 0.65 });
+    function formatDist(m) {
+      return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
     }
 
     // =========================================================
-    // REAL GPS (Works on real Android/APK & supported browsers!)
+    // REAL BATTERY API (Reads actual phone battery & charging!)
     // =========================================================
-    function requestRealGps() {
+    let batteryObj = null;
+    async function initBattery() {
+      if (!navigator.getBattery) return;
+      try {
+        batteryObj = await navigator.getBattery();
+        const applyBat = (forcePush = false) => {
+          const pct = Math.round(batteryObj.level * 100);
+          const chg = !!batteryObj.charging;
+          const changed = state.userProfile.battery !== pct || state.userProfile.charging !== chg;
+          state.userProfile.battery = pct;
+          state.userProfile.charging = chg;
+
+          const self = getCircle().members.find(isSelf);
+          if (self) {
+            self.battery = pct;
+            self.charging = chg;
+            updateMemberMarker(self);
+          }
+
+          if (changed && pct <= 20 && !chg) {
+            pushNotif('battery-low', '#EF4444', `Düşük Pil (%${pct})`, 'Telefonunu şarja takmayı unutma.');
+          }
+          if (changed || forcePush) {
+            saveState();
+            throttledPushSelf();
+            if (state.activeTab === 'konum') renderTabContent(true);
+          }
+        };
+        applyBat(true);
+        batteryObj.addEventListener('levelchange', () => applyBat(false));
+        batteryObj.addEventListener('chargingchange', () => applyBat(true));
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // REAL CONTINUOUS GPS TRACKING (watchPosition!)
+    // =========================================================
+    function startLiveGps(showFeedback = true) {
       if (!navigator.geolocation) {
-        showToast('Bu cihazda GPS desteklenmiyor (simüle konum kullanılıyor)');
+        if (showFeedback) showToast('Bu cihazda GPS desteklenmiyor.');
+        updateGpsButton('off');
         return;
       }
-      showToast('Gerçek GPS konumu alınıyor...');
-      navigator.geolocation.getCurrentPosition(
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+      updateGpsButton('searching');
+      if (showFeedback) showToast('Gerçek GPS aranıyor...');
+
+      gpsWatchId = navigator.geolocation.watchPosition(
         (pos) => {
-          const { latitude, longitude } = pos.coords;
-          const self = getCircle().members.find(isSelf);
+          const { latitude, longitude, accuracy, speed } = pos.coords;
+          const kmh = speed !== null && speed >= 0 ? Math.round(speed * 3.6) : 0;
+
+          state.userProfile.lat = latitude;
+          state.userProfile.lng = longitude;
+          state.userProfile.accuracy = accuracy ? Math.round(accuracy) : null;
+          state.userProfile.speedKmh = kmh;
+          state.userProfile.gpsGranted = true;
+          updateGpsButton('active');
+
+          const c = getCircle();
+          const self = c.members.find(isSelf);
           if (self) {
             self.lat = latitude;
             self.lng = longitude;
-            self.placeLabel = 'Gerçek Konumum';
-            self.address = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-            self.lastUpdated = 'GPS Canlı';
-            self.history.unshift({ time: nowTime(), place: 'Gerçek GPS güncellendi', detail: `${latitude.toFixed(4)}, ${longitude.toFixed(4)}` });
-            saveState();
-            pushSelfToCloud();
-            renderMapOverlays();
-            renderTabContent();
-            map.flyTo([latitude, longitude], 15, { duration: 0.8 });
-            showToast('Gerçek GPS konumunuz güncellendi!');
+            self.speed = kmh;
+            self.accuracy = state.userProfile.accuracy;
+            self.status = kmh >= 14 ? 'driving' : kmh >= 2 ? 'walking' : 'stationary';
+            self.lastUpdated = 'Canlı GPS';
+            self.placeLabel = self.status === 'driving' ? `Sürüşte (${kmh} km/s)` : self.status === 'walking' ? `Yürüyor (${kmh} km/s)` : checkPlaceLabel(c, latitude, longitude);
+            self.address = `Hassasiyet ±${self.accuracy || '?'} m • ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+            if (state.userProfile.battery !== null) self.battery = state.userProfile.battery;
+            self.charging = state.userProfile.charging;
+            updateMemberMarker(self);
+          }
+
+          // Update accuracy circle in-place
+          if (map) {
+            if (!accuracyCircle) {
+              accuracyCircle = L.circle([latitude, longitude], {
+                radius: accuracy || 25, color: '#10B981', fillColor: '#10B981',
+                fillOpacity: 0.12, weight: 1.5
+              }).addTo(map);
+            } else {
+              accuracyCircle.setLatLng([latitude, longitude]);
+              accuracyCircle.setRadius(Math.min(accuracy || 25, 400));
+            }
+          }
+
+          // Record real speed sample for Sürüş chart
+          if (kmh > 0) {
+            state.speedSamples.push({ t: nowTime(), v: kmh });
+            if (state.speedSamples.length > 20) state.speedSamples.shift();
+          }
+
+          // Real Haversine Geofence Arrival/Departure check!
+          checkGeofences(c, latitude, longitude);
+
+          saveState();
+          throttledPushSelf();
+          if (state.activeTab === 'konum' && !state.selectedMemberId) renderTabContent(true);
+        },
+        (err) => {
+          updateGpsButton('error');
+          if (showFeedback) {
+            if (err.code === 1) showToast('Konum izni reddedildi. Telefon Ayarlarından izin ver.');
+            else if (err.code === 2) showToast('GPS sinyali alınamıyor. Konum servisini aç.');
+            else showToast('GPS zaman aşımı. Açık alanda tekrar dene.');
           }
         },
-        () => {
-          showToast('GPS izni alınamadı — örnek Ankara konumu gösteriliyor');
-        },
-        { enableHighAccuracy: true, timeout: 6000 }
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
       );
     }
 
-    // =========================================================
-    // LIVE SIMULATION
-    // =========================================================
-    function toggleSimulation() {
-      const c = getCircle();
-      if (c.members.length < 2) {
-        showToast('Canlı test için önce "+ Üye" ile bir kişi ekle veya GPS kullan');
-        return;
-      }
-      simRunning = !simRunning;
-      const pill = document.getElementById('sim-pill');
-      const icon = document.getElementById('sim-icon');
-      const btn = document.getElementById('btn-sim');
-      if (simRunning) {
-        pill.classList.remove('hidden');
-        icon.setAttribute('data-lucide', 'pause');
-        btn.classList.add('ring-2', 'ring-emerald-400');
-        showToast('Canlı hareket simülasyonu başladı');
-        if (simIntervalId) clearInterval(simIntervalId);
-        simIntervalId = setInterval(stepSim, 1400);
+    function updateGpsButton(status) {
+      const btn = document.getElementById('btn-real-gps');
+      const lbl = document.getElementById('gps-btn-label');
+      if (!btn || !lbl) return;
+      if (status === 'active') {
+        btn.className = 'y-panel h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-extrabold text-white bg-emerald-600 border-emerald-500';
+        lbl.textContent = 'Canlı';
+      } else if (status === 'searching') {
+        btn.className = 'y-panel h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-extrabold text-amber-600';
+        lbl.textContent = 'Arıyor';
+      } else if (status === 'error') {
+        btn.className = 'y-panel h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-extrabold text-red-500';
+        lbl.textContent = 'GPS !';
       } else {
-        pill.classList.add('hidden');
-        icon.setAttribute('data-lucide', 'play');
-        btn.classList.remove('ring-2', 'ring-emerald-400');
-        if (simIntervalId) clearInterval(simIntervalId);
-        simIntervalId = null;
-        showToast('Simülasyon duraklatıldı');
-      }
-      lucide.createIcons();
-    }
-
-    function stepSim() {
-      const c = getCircle();
-      if (c.members.length < 2) return;
-      simStep++;
-      c.members.forEach((m, idx) => {
-        if (isSelf(m)) return;
-        const angle = (simStep * 0.45) + idx;
-        m.lat += Math.sin(angle) * 0.0012;
-        m.lng += Math.cos(angle) * 0.0014;
-        m.status = 'driving';
-        m.speed = 38 + Math.floor(Math.random() * 26);
-        m.placeLabel = 'Hareket Halinde';
-        m.lastUpdated = 'Canlı';
-      });
-      document.getElementById('sim-text').textContent = `Test hareketi #${simStep}`;
-      c.members.forEach(m => {
-        if (memberMarkers[m.id]) {
-          memberMarkers[m.id].setLatLng([m.lat, m.lng]);
-        }
-      });
-      if (state.activeTab === 'konum' && !state.selectedMemberId) renderTabContent(true);
-      return;
-      simStep++;
-      const baba = aile.members.find(m => m.id === 'm-baba');
-      if (baba) {
-        const route = DRIVE_ROUTES['m-baba'];
-        const idx = simStep % route.length;
-        baba.lat = route[idx][0];
-        baba.lng = route[idx][1];
-        baba.speed = idx === route.length - 1 ? 0 : 48 + Math.floor(Math.random() * 28);
-        baba.status = idx === route.length - 1 ? 'stationary' : 'driving';
-        baba.placeLabel = idx === route.length - 1 ? 'İş (Kızılay)' : idx === 5 ? 'ANKAmall' : 'Sürüşte';
-        baba.address = idx === route.length - 1 ? 'Kızılay Merkez\'e ulaştı' : 'Çankaya yönünde ilerliyor';
-        baba.lastUpdated = 'Canlı';
-      }
-      const kardes = aile.members.find(m => m.id === 'm-kardes');
-      if (kardes) {
-        const zr = DRIVE_ROUTES['m-kardes'];
-        const zi = simStep % zr.length;
-        kardes.lat = zr[zi][0];
-        kardes.lng = zr[zi][1];
-        kardes.speed = 4 + (simStep % 3);
-      }
-      document.getElementById('sim-text').textContent = `Canlı #${simStep} • ${baba ? baba.speed : 0} km/s`;
-      if (state.activeCircleId === 'c-aile') {
-        renderMapOverlays();
-        if (state.activeTab === 'konum') renderTabContent(true);
+        btn.className = 'y-panel h-9 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-extrabold text-emerald-600';
+        lbl.textContent = 'GPS';
       }
     }
 
-    // =========================================================
-    // THEME & HEADER
-    // =========================================================
-    function applyTheme() {
-      document.body.classList.toggle('dark-mode', state.darkMode);
-      const icon = document.getElementById('theme-icon');
-      if (icon) icon.setAttribute('data-lucide', state.darkMode ? 'sun' : 'moon');
-      lucide.createIcons();
+    function checkPlaceLabel(circle, lat, lng) {
+      for (const pl of circle.places) {
+        if (distanceMeters(lat, lng, pl.lat, pl.lng) <= pl.radius) return `${pl.name}'de`;
+      }
+      return 'Konumda';
     }
 
-    function updateHeader() {
-      const c = getCircle();
-      const syncTxt = fbReady ? ' • Bulut' : ' • Yerel'; document.getElementById('active-circle-subtitle').textContent = c.members.length ? `${c.name} • ${c.members.length} üye${syncTxt}` : 'Çevre bekleniyor';
-      document.getElementById('ghost-pill').classList.toggle('hidden', !state.ghostMode);
-      const unread = state.notifications.filter(n => n.unread).length;
-      const badge = document.getElementById('notif-badge');
-      badge.textContent = unread;
-      badge.classList.toggle('hidden', unread === 0);
-      document.getElementById('tab-chat-dot').classList.toggle('hidden', !state.unreadChat);
-    }
-
-    function updateNavTabs() {
-      document.querySelectorAll('.nav-tab').forEach(btn => {
-        const active = btn.dataset.tab === state.activeTab;
-        btn.className = `nav-tab relative flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl transition ${
-          active ? 'bg-gradient-to-br from-[#5B3DF5] to-[#7C3AED] text-white shadow-md' : 'y-muted hover:text-[#7C3AED]'
-        }`;
-        const sp = btn.querySelector('span');
-        if (sp) sp.className = `text-[10px] ${active ? 'font-extrabold' : 'font-bold'}`;
-      });
-    }
-
-    // =========================================================
-    // TAB RENDERING
-    // =========================================================
-    function renderTabContent(skipChart = false) {
-      const el = document.getElementById('sheet-content');
-      const circle = getCircle();
-
-      if (state.activeTab === 'konum') {
-        if (state.selectedMemberId) {
-          const m = circle.members.find(x => x.id === state.selectedMemberId);
-          if (m) {
-            el.innerHTML = renderMemberDetail(m);
-            bindMemberDetail(m);
-            lucide.createIcons();
-            return;
+    function checkGeofences(circle, lat, lng) {
+      circle.places.forEach(pl => {
+        const inside = distanceMeters(lat, lng, pl.lat, pl.lng) <= pl.radius;
+        const prev = lastPlaceStates[pl.id];
+        if (prev !== undefined && prev !== inside) {
+          if (inside && pl.notifyArrive) {
+            pushNotif('map-pin', '#10B981', `${pl.name}'e ulaştın`, 'Otomatik geofence bildirimi');
+          } else if (!inside && pl.notifyLeave) {
+            pushNotif('log-out', '#F59E0B', `${pl.name}'den ayrıldın`, 'Otomatik geofence bildirimi');
           }
         }
-        el.innerHTML = renderKonum(circle);
-        bindKonum();
-      } else if (state.activeTab === 'surus') {
-        el.innerHTML = renderSurus(circle);
-        bindSurus();
-        if (!skipChart) requestAnimationFrame(() => buildSpeedChart());
-      } else if (state.activeTab === 'guvenlik') {
-        el.innerHTML = renderGuvenlik();
-        bindGuvenlik();
-      } else if (state.activeTab === 'yerler') {
-        el.innerHTML = renderYerler(circle);
-        bindYerler(circle);
-      } else if (state.activeTab === 'sohbet') {
-        state.unreadChat = false;
-        updateHeader();
-        el.innerHTML = renderSohbet(circle);
-        bindSohbet(circle);
-        const box = document.getElementById('chat-scroll-box');
-        if (box) box.scrollTop = box.scrollHeight;
-      }
-      lucide.createIcons();
-    }
-
-    // --- 1. KONUM ---
-    function renderKonum(circle) {
-      if (!circle.members.length) {
-        return `<div class="text-center py-8">
-          <div class="text-sm font-black mb-1">Henüz çevrende kimse yok</div>
-          <p class="text-xs y-muted mb-4">Kurulumu tamamlayıp aile kodunu paylaşabilirsin.</p>
-          <button id="btn-reopen-ob" class="px-4 py-2 rounded-full bg-[#5B3DF5] text-white text-xs font-black">Kurulumu Başlat</button>
-        </div>`;
-      }
-      const driving = circle.members.filter(m => m.status === 'driving').length;
-      const cards = circle.members.map(m => {
-        const batColor = m.battery <= 25 ? 'text-red-500' : m.battery <= 50 ? 'text-amber-500' : 'text-emerald-500';
-        const batBarColor = m.battery <= 25 ? 'bg-red-500' : m.battery <= 50 ? 'bg-amber-500' : 'bg-emerald-500';
-        const pill = m.status === 'driving'
-          ? `<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-[10px] font-extrabold flex items-center gap-1"><i data-lucide="car" class="w-3 h-3"></i>${m.speed} km/s</span>`
-          : m.status === 'walking'
-          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 text-[10px] font-extrabold">${m.speed} km/s yürüyüş</span>`
-          : `<span class="px-2 py-0.5 rounded-full y-card-alt text-[10px] font-bold y-muted">${escapeHtml(m.lastUpdated)}</span>`;
-
-        return `
-          <button data-member-id="${m.id}" class="member-card w-full text-left p-3 rounded-2xl y-card hover:border-[#7C3AED]/50 shadow-sm transition flex items-center gap-3">
-            <div class="relative shrink-0">
-              <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-black text-sm shadow-md" style="background:${isSelf(m) && state.ghostMode ? '#6B7280' : m.color}">
-                ${isSelf(m) && state.ghostMode ? '👻' : escapeHtml(m.short)}
-              </div>
-              <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${m.status === 'driving' ? 'bg-[#7C3AED]' : 'bg-emerald-500'}"></span>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-extrabold text-sm truncate">${escapeHtml(m.name)}</span>
-                ${pill}
-              </div>
-              <div class="text-xs font-bold text-[#7C3AED] truncate mt-0.5">${escapeHtml(m.placeLabel)}</div>
-              <div class="text-[11px] y-muted truncate">${escapeHtml(m.address)}</div>
-            </div>
-            <div class="shrink-0 flex flex-col items-end gap-1">
-              <span class="text-[11px] font-extrabold ${batColor}">${m.charging ? '⚡' : ''}%${m.battery}</span>
-              <div class="w-9 h-1.5 rounded-full bg-gray-200/70 overflow-hidden">
-                <div class="h-full ${batBarColor}" style="width:${m.battery}%"></div>
-              </div>
-            </div>
-          </button>`;
-      }).join('');
-
-      return `
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h2 class="text-base font-black">${escapeHtml(circle.name)}</h2>
-            <p class="text-[11px] y-muted font-semibold">${driving > 0 ? `${driving} kişi şu an yolda` : 'Tüm aile güvende'}</p>
-          </div>
-          <div class="flex gap-1.5">
-            <button id="btn-checkin" class="px-2.5 py-1.5 rounded-full bg-[var(--y-primary-soft)] text-[#7C3AED] text-[11px] font-extrabold flex items-center gap-1 hover:opacity-85">
-              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Check-In
-            </button>
-            <button id="btn-add-member" class="px-2.5 py-1.5 rounded-full bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-[11px] font-extrabold flex items-center gap-1 shadow-sm">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Üye
-            </button>
-          </div>
-        </div>
-        <div class="space-y-2.5">${cards}</div>
-        <div class="mt-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-[#5B3DF5] via-[#7C3AED] to-[#9333EA] text-white flex items-center justify-between shadow-lg">
-          <div>
-            <div class="text-xs font-black">Aileni Yiğit360'a Davet Et</div>
-            <div class="text-[11px] text-violet-100">Davet Kodu: <span class="font-mono font-black tracking-wider">${escapeHtml(circle.inviteCode)}</span></div>
-          </div>
-          <button id="btn-invite-inline" class="px-3 py-1.5 bg-white text-[#5B3DF5] rounded-full text-xs font-black hover:bg-violet-50">Paylaş</button>
-        </div>`;
-    }
-
-    function bindKonum() {
-      const obBtn = document.getElementById('btn-reopen-ob');
-      if (obBtn) { obBtn.addEventListener('click', () => openOnboarding(1)); return; }
-      document.querySelectorAll('.member-card').forEach(b => b.addEventListener('click', () => selectMember(b.dataset.memberId)));
-      document.getElementById('btn-checkin').addEventListener('click', sendCheckIn);
-      document.getElementById('btn-add-member').addEventListener('click', openAddMemberModal);
-      document.getElementById('btn-invite-inline').addEventListener('click', openInviteModal);
-    }
-
-    function renderMemberDetail(m) {
-      const timeline = m.history.map((h, i) => `
-        <div class="flex items-start gap-3">
-          <div class="flex flex-col items-center">
-            <span class="w-2.5 h-2.5 rounded-full ${i === 0 ? 'bg-[#7C3AED]' : 'bg-gray-300'} mt-1"></span>
-            ${i < m.history.length - 1 ? '<span class="w-0.5 h-7 bg-violet-200/60"></span>' : ''}
-          </div>
-          <div class="pb-2">
-            <div class="text-xs font-extrabold">${escapeHtml(h.place)}</div>
-            <div class="text-[11px] y-muted">${escapeHtml(h.time)} • ${escapeHtml(h.detail)}</div>
-          </div>
-        </div>`).join('');
-
-      return `
-        <button id="btn-back" class="mb-3 inline-flex items-center gap-1 text-xs font-extrabold text-[#7C3AED] hover:underline">
-          <i data-lucide="arrow-left" class="w-4 h-4"></i> Tüm Üyeler
-        </button>
-        <div class="p-4 rounded-2xl y-card-alt flex items-center gap-3.5 mb-3">
-          <div class="w-14 h-14 rounded-full flex items-center justify-center text-white font-black text-lg shadow-md shrink-0" style="background:${m.color}">${escapeHtml(m.short)}</div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-base font-black truncate">${escapeHtml(m.name)}</h3>
-              <span class="text-xs font-black text-emerald-500">%${m.battery} ${m.charging ? '⚡' : ''}</span>
-            </div>
-            <div class="text-xs font-bold text-[#7C3AED]">${escapeHtml(m.placeLabel)} • ${m.speed > 0 ? `${m.speed} km/s` : 'Duruyor'}</div>
-            <div class="text-[11px] y-muted truncate">${escapeHtml(m.address)}</div>
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-2 mb-4">
-          <button id="btn-ping" class="py-2.5 rounded-2xl bg-[var(--y-primary-soft)] text-[#7C3AED] text-[11px] font-extrabold flex flex-col items-center gap-1">
-            <i data-lucide="bell-ring" class="w-4 h-4"></i><span>Dürt</span>
-          </button>
-          <button id="btn-msg" class="py-2.5 rounded-2xl y-card text-[11px] font-extrabold flex flex-col items-center gap-1">
-            <i data-lucide="message-square" class="w-4 h-4"></i><span>Sohbet</span>
-          </button>
-          <button id="btn-drv" class="py-2.5 rounded-2xl y-card text-[11px] font-extrabold flex flex-col items-center gap-1">
-            <i data-lucide="gauge" class="w-4 h-4"></i><span>Skor ${m.safetyScore}</span>
-          </button>
-        </div>
-        <h4 class="text-[11px] font-extrabold uppercase tracking-wider y-muted mb-2">Konum Geçmişi</h4>
-        <div class="pl-1 mb-3">${timeline}</div>
-        <div class="p-3 rounded-2xl y-card text-[11px] flex items-center justify-between">
-          <span class="y-muted font-semibold">GPS Koordinatı</span>
-          <span class="font-mono font-bold">${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</span>
-        </div>`;
-    }
-
-    function bindMemberDetail(m) {
-      document.getElementById('btn-back').addEventListener('click', () => {
-        state.selectedMemberId = null; renderMapOverlays(); renderTabContent(); fitAllMembers(true);
-      });
-      document.getElementById('btn-ping').addEventListener('click', () => {
-        pushNotif('bell-ring', '#7C3AED', `${m.name} kişisine durum soruldu`, 'Bildirim iletildi.');
-        showToast(`${m.name} kişisine "Neredesin?" bildirimi gönderildi`);
-      });
-      document.getElementById('btn-msg').addEventListener('click', () => {
-        state.activeTab = 'sohbet'; updateNavTabs(); renderTabContent();
-      });
-      document.getElementById('btn-drv').addEventListener('click', () => {
-        state.activeTab = 'surus'; updateNavTabs(); renderTabContent();
-      });
-    }
-
-    // --- 2. SÜRÜŞ ---
-    function renderSurus(circle) {
-      const avg = circle.members.length ? Math.round(circle.members.reduce((a, b) => a + b.safetyScore, 0) / circle.members.length) : 100;
-      const board = [...circle.members].sort((a, b) => b.safetyScore - a.safetyScore).map((m, i) => `
-        <div class="flex items-center justify-between py-1.5">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-black w-4 text-center ${i === 0 ? 'text-amber-500' : 'y-muted'}">${i + 1}</span>
-            <span class="w-6 h-6 rounded-full text-white text-[10px] font-black flex items-center justify-center" style="background:${m.color}">${escapeHtml(m.short)}</span>
-            <span class="text-xs font-bold">${escapeHtml(m.name)}</span>
-          </div>
-          <span class="text-xs font-black text-emerald-500">${m.safetyScore} p</span>
-        </div>`).join('');
-
-      const trips = circle.trips.map(t => `
-        <div class="p-3 rounded-2xl y-card shadow-sm">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-extrabold">${escapeHtml(t.member)} • ${escapeHtml(t.from)} → ${escapeHtml(t.to)}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${t.score >= 90 ? 'bg-emerald-500/15 text-emerald-600' : 'bg-amber-500/15 text-amber-600'}">${t.score} p</span>
-          </div>
-          <div class="text-[11px] y-muted mb-2">${escapeHtml(t.dist)} • ${escapeHtml(t.duration)} • Maks ${t.maxSpeed} km/s</div>
-          <div class="grid grid-cols-4 gap-1.5 text-center">
-            <div class="py-1 rounded-xl y-card-alt"><div class="text-xs font-black">${t.events.brake}</div><div class="text-[9px] y-muted">Fren</div></div>
-            <div class="py-1 rounded-xl y-card-alt"><div class="text-xs font-black">${t.events.accel}</div><div class="text-[9px] y-muted">Kalkış</div></div>
-            <div class="py-1 rounded-xl y-card-alt"><div class="text-xs font-black">${t.events.phone}</div><div class="text-[9px] y-muted">Telefon</div></div>
-            <div class="py-1 rounded-xl y-card-alt"><div class="text-xs font-black">${t.events.speed}</div><div class="text-[9px] y-muted">Hız</div></div>
-          </div>
-        </div>`).join('');
-
-      return `
-        <div class="p-4 rounded-2xl bg-gradient-to-br from-[#140F2D] via-[#4C1D95] to-[#5B3DF5] text-white mb-3 flex items-center justify-between shadow-lg">
-          <div>
-            <div class="text-[10px] font-extrabold text-violet-200 uppercase tracking-wider">Aile Sürüş Güvenliği</div>
-            <div class="text-3xl font-black mt-0.5">${avg}<span class="text-sm text-violet-200 font-bold">/100</span></div>
-            <div class="text-[11px] text-emerald-300 font-bold mt-0.5">Çarpışma Algılama: ${state.crashDetection ? 'Aktif' : 'Kapalı'}</div>
-          </div>
-          <div class="w-14 h-14 rounded-full border-4 border-emerald-400 bg-white/10 flex items-center justify-center">
-            <i data-lucide="car" class="w-6 h-6"></i>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-2xl y-card mb-3">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-extrabold">Hız Uyarı Eşiği</span>
-            <span id="lbl-speed-limit" class="text-xs font-black text-[#7C3AED]">${state.speedLimit} km/s</span>
-          </div>
-          <input id="inp-speed-limit" type="range" min="70" max="150" step="5" value="${state.speedLimit}" class="w-full accent-[#7C3AED]" />
-        </div>
-
-        <div class="p-3 rounded-2xl y-card mb-3">
-          <div class="text-xs font-extrabold mb-2">Haftalık Maks. Hız (km/s)</div>
-          <div class="relative h-36 w-full"><canvas id="speedChart"></canvas></div>
-        </div>
-
-        <div class="p-3 rounded-2xl y-card-alt mb-3">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider y-muted mb-1">Güvenli Sürüş Sıralaması</div>
-          ${board}
-        </div>
-
-        <h3 class="text-[11px] font-extrabold uppercase tracking-wider y-muted mb-2">Son Sürüşler</h3>
-        <div class="space-y-2">${trips || `<div class="p-4 rounded-2xl y-card-alt text-center text-xs y-muted">Henüz kaydedilmiş sürüş yok. Gerçek sürüşler burada görünecek.</div>`}</div>`;
-    }
-
-    function bindSurus() {
-      const inp = document.getElementById('inp-speed-limit');
-      inp.addEventListener('input', () => {
-        state.speedLimit = parseInt(inp.value, 10);
-        document.getElementById('lbl-speed-limit').textContent = `${state.speedLimit} km/s`;
-        saveState();
-      });
-    }
-
-    function buildSpeedChart() {
-      const canvas = document.getElementById('speedChart');
-      if (!canvas) return;
-      if (speedChart) speedChart.destroy();
-      const textColor = state.darkMode ? '#A6A0C4' : '#686482';
-      speedChart = new Chart(canvas.getContext('2d'), {
-        type: 'line',
-        data: {
-          labels: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
-          datasets: [{
-            data: [68, 74, 61, 82, 66, 59, 74],
-            borderColor: '#7C3AED',
-            backgroundColor: 'rgba(124,58,237,0.16)',
-            borderWidth: 2.5, fill: true, tension: 0.4,
-            pointRadius: 4, pointBackgroundColor: '#fff', pointBorderColor: '#7C3AED', pointBorderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: { min: 40, max: 110, ticks: { color: textColor, font: { size: 10 } }, grid: { color: 'rgba(124,58,237,0.08)' } },
-            x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } }
-          }
-        }
-      });
-    }
-
-    // --- 3. GÜVENLİK ---
-    function renderGuvenlik() {
-      const contacts = state.emergencyContacts.map(ec => `
-        <div class="flex items-center justify-between p-2.5 rounded-xl y-card-alt">
-          <div>
-            <div class="text-xs font-extrabold">${escapeHtml(ec.name)} <span class="text-[10px] text-[#7C3AED]">(${escapeHtml(ec.relation)})</span></div>
-            <div class="text-[11px] y-muted font-mono">${escapeHtml(ec.phone)}</div>
-          </div>
-          <button data-del-ec="${ec.id}" class="text-gray-400 hover:text-red-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-        </div>`).join('');
-
-      return `
-        <div class="text-center p-5 rounded-3xl y-card-alt mb-3 ${state.sosActive ? 'ring-2 ring-red-500' : ''}">
-          <button id="btn-sos" class="mx-auto w-28 h-28 rounded-full text-white shadow-2xl flex flex-col items-center justify-center transition active:scale-95 ${state.sosActive ? 'bg-red-700 animate-pulse' : 'bg-gradient-to-br from-[#EF4444] to-[#B91C1C]'}">
-            <i data-lucide="shield-alert" class="w-9 h-9 mb-0.5"></i>
-            <span class="text-lg font-black tracking-wide">${state.sosActive ? 'İPTAL' : 'SOS'}</span>
-          </button>
-          <div class="text-sm font-black mt-3">${state.sosActive ? 'SOS Acil Durum Aktif!' : 'Yiğit360 Acil Yardım'}</div>
-          <p class="text-[11px] y-muted mt-1 max-w-[260px] mx-auto">Dokunduğunuzda 5 saniyelik geri sayım başlar ve tüm aileye konum uyarısı gönderilir.</p>
-        </div>
-
-        <div class="space-y-2 mb-3">
-          <div class="p-3 rounded-2xl y-card flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-red-500/15 text-red-500 flex items-center justify-center"><i data-lucide="phone-call" class="w-4 h-4"></i></div>
-              <div><div class="text-xs font-extrabold">112 Acil Çağrı</div><div class="text-[11px] y-muted">Türkiye tek acil numarası</div></div>
-            </div>
-            <button id="btn-112" class="px-3 py-1 rounded-full bg-red-500/15 text-red-500 text-xs font-extrabold">Bilgi</button>
-          </div>
-          <div class="p-3 rounded-2xl y-card flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center"><i data-lucide="eye-off" class="w-4 h-4"></i></div>
-              <div><div class="text-xs font-extrabold">Hayalet Modu</div><div class="text-[11px] y-muted">Konum paylaşımını gizle</div></div>
-            </div>
-            <button id="btn-ghost" class="w-12 h-6 rounded-full p-0.5 transition ${state.ghostMode ? 'bg-[#7C3AED]' : 'bg-gray-300'}">
-              <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform ${state.ghostMode ? 'translate-x-6' : 'translate-x-0'}"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-2xl y-card">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-extrabold">Acil Durum Kişileri</span>
-            <button id="btn-add-ec" class="text-[11px] font-extrabold text-[#7C3AED] hover:underline">+ Ekle</button>
-          </div>
-          <div class="space-y-1.5">${contacts || '<div class="text-xs y-muted">Henüz kişi eklenmedi.</div>'}</div>
-        </div>`;
-    }
-
-    function bindGuvenlik() {
-      document.getElementById('btn-sos').addEventListener('click', () => state.sosActive ? cancelSos() : openSosModal());
-      document.getElementById('btn-ghost').addEventListener('click', toggleGhost);
-      document.getElementById('btn-112').addEventListener('click', () => {
-        showModal('112 Acil Çağrı', `<p class="text-xs y-muted leading-relaxed">Gerçek bir acil durumda cihazınızdan <strong>112</strong> numarasını tuşlayabilirsiniz. Önizleme ekranından doğrudan arama başlatılamaz.</p>`);
-      });
-      document.getElementById('btn-add-ec').addEventListener('click', openAddEcModal);
-      document.querySelectorAll('[data-del-ec]').forEach(b => b.addEventListener('click', () => {
-        state.emergencyContacts = state.emergencyContacts.filter(x => x.id !== b.dataset.delEc);
-        saveState(); renderTabContent(); showToast('Acil durum kişisi silindi');
-      }));
-    }
-
-    // --- 4. YERLER ---
-    function renderYerler(circle) {
-      const items = circle.places.map(pl => `
-        <div class="p-3 rounded-2xl y-card shadow-sm">
-          <div class="flex items-center justify-between gap-2">
-            <button data-focus-pl="${pl.id}" class="flex items-center gap-2.5 text-left min-w-0 flex-1">
-              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0" style="background:${pl.color}">
-                <i data-lucide="${pl.icon || 'map-pin'}" class="w-4 h-4"></i>
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold truncate">${escapeHtml(pl.name)}</div>
-                <div class="text-[11px] y-muted truncate">${escapeHtml(pl.address)} • ${pl.radius} m</div>
-              </div>
-            </button>
-            <button data-del-pl="${pl.id}" class="p-1.5 rounded-full text-gray-400 hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-          </div>
-          <div class="mt-2 pt-2 border-t border-[var(--y-border)] flex items-center justify-between gap-2 text-[11px]">
-            <label class="flex items-center gap-1 font-semibold y-muted cursor-pointer">
-              <input type="checkbox" data-arr="${pl.id}" ${pl.notifyArrive ? 'checked' : ''} class="accent-[#7C3AED]" /> Varış
-            </label>
-            <label class="flex items-center gap-1 font-semibold y-muted cursor-pointer">
-              <input type="checkbox" data-lve="${pl.id}" ${pl.notifyLeave ? 'checked' : ''} class="accent-[#7C3AED]" /> Ayrılış
-            </label>
-            <input type="range" data-rad="${pl.id}" min="150" max="800" step="50" value="${pl.radius}" class="w-24 accent-[#7C3AED]" title="Yarıçap" />
-          </div>
-        </div>`).join('');
-
-      return `
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h2 class="text-base font-black">Kayıtlı Yerler</h2>
-            <p class="text-[11px] y-muted">Yarıçapı kaydırarak anında değiştirebilirsin</p>
-          </div>
-          <button id="btn-add-place" class="px-3 py-1.5 rounded-full bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-xs font-extrabold">+ Yer Ekle</button>
-        </div>
-        <div class="space-y-2.5">${items || `<div class="p-4 rounded-2xl y-card-alt text-center text-xs y-muted">Henüz kayıtlı yer yok. <strong>+ Yer Ekle</strong> ile haritadan Ev, Okul veya İş ekleyebilirsin.</div>`}</div>`;
-    }
-
-    function bindYerler(circle) {
-      document.getElementById('btn-add-place').addEventListener('click', () => {
-        pickPlaceMode = true;
-        document.body.classList.add('pick-cursor');
-        document.getElementById('pick-banner').classList.remove('hidden');
-        if (window.innerWidth < 768) setMobileSheet('collapsed');
-      });
-      document.querySelectorAll('[data-focus-pl]').forEach(b => b.addEventListener('click', () => {
-        const pl = circle.places.find(p => p.id === b.dataset.focusPl);
-        if (pl) map.flyTo([pl.lat, pl.lng], 15, { duration: 0.65 });
-      }));
-      document.querySelectorAll('[data-del-pl]').forEach(b => b.addEventListener('click', () => {
-        circle.places = circle.places.filter(p => p.id !== b.dataset.delPl);
-        saveState(); renderMapOverlays(); renderTabContent(); showToast('Yer silindi');
-      }));
-      document.querySelectorAll('[data-arr]').forEach(c => c.addEventListener('change', () => {
-        const pl = circle.places.find(p => p.id === c.dataset.arr); if (pl) { pl.notifyArrive = c.checked; saveState(); }
-      }));
-      document.querySelectorAll('[data-lve]').forEach(c => c.addEventListener('change', () => {
-        const pl = circle.places.find(p => p.id === c.dataset.lve); if (pl) { pl.notifyLeave = c.checked; saveState(); }
-      }));
-      document.querySelectorAll('[data-rad]').forEach(r => r.addEventListener('input', () => {
-        const pl = circle.places.find(p => p.id === r.dataset.rad);
-        if (pl) { pl.radius = parseInt(r.value, 10); renderMapOverlays(); saveState(); }
-      }));
-    }
-
-    // --- 5. SOHBET ---
-    function renderSohbet(circle) {
-      const msgs = circle.messages.map(m => `
-        <div class="flex flex-col ${m.mine ? 'items-end' : 'items-start'}">
-          <span class="text-[10px] font-bold y-muted mb-0.5 px-1">${escapeHtml(m.sender)} • ${escapeHtml(m.time)}</span>
-          <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs font-medium shadow-sm ${
-            m.mine ? 'bg-gradient-to-br from-[#5B3DF5] to-[#7C3AED] text-white rounded-tr-sm' : 'y-card rounded-tl-sm'
-          }">${escapeHtml(m.text)}</div>
-        </div>`).join('');
-
-      return `
-        <div class="flex flex-col h-full min-h-[260px]">
-          <div class="mb-2">
-            <h2 class="text-base font-black">${escapeHtml(circle.name)} Sohbeti</h2>
-            <p class="text-[11px] y-muted">Aile içi anlık mesaj ve durum paylaşımı</p>
-          </div>
-          <div id="chat-scroll-box" class="flex-1 overflow-y-auto y-scroll space-y-2.5 pr-1 pb-2 max-h-[42vh] md:max-h-[calc(100vh-300px)]">${msgs || `<div class="text-center text-xs y-muted py-10">Sohbet boş. Ailene ilk mesajı veya durum bildirimini gönder!</div>`}</div>
-          <div class="pt-2 border-t border-[var(--y-border)]">
-            <div class="flex gap-1.5 mb-2 overflow-x-auto pb-1">
-              <button data-q="Eve ulaştım 🏠" class="q-msg shrink-0 px-2.5 py-1 rounded-full bg-[var(--y-primary-soft)] text-[#7C3AED] text-[11px] font-extrabold">Eve ulaştım 🏠</button>
-              <button data-q="Yoldayım 🚗" class="q-msg shrink-0 px-2.5 py-1 rounded-full bg-[var(--y-primary-soft)] text-[#7C3AED] text-[11px] font-extrabold">Yoldayım 🚗</button>
-              <button data-q="Güvendeyim ✅" class="q-msg shrink-0 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 text-[11px] font-extrabold">Güvendeyim ✅</button>
-              <button data-q="Beni ara 📞" class="q-msg shrink-0 px-2.5 py-1 rounded-full bg-red-500/15 text-red-500 text-[11px] font-extrabold">Beni ara 📞</button>
-            </div>
-            <form id="form-chat-tab" class="flex items-center gap-2">
-              <input id="inp-chat-tab" placeholder="Mesaj yaz..." class="flex-1 px-3.5 py-2.5 rounded-full y-card-alt text-xs focus:outline-none focus:ring-2 focus:ring-[#7C3AED]" />
-              <button type="submit" class="w-10 h-10 rounded-full bg-gradient-to-br from-[#5B3DF5] to-[#7C3AED] text-white flex items-center justify-center shrink-0">
-                <i data-lucide="send" class="w-4 h-4"></i>
-              </button>
-            </form>
-          </div>
-        </div>`;
-    }
-
-    function bindSohbet(circle) {
-      const send = (txt) => {
-        if (!txt.trim()) return;
-        const nm = state.userProfile.name || 'Sen'; circle.messages.push({ id: 'msg-' + Date.now(), sender: `${nm} (Sen)`, color: state.userProfile.color || '#5B3DF5', text: txt.trim(), time: nowTime(), mine: true });
-        const lastMsg = circle.messages[circle.messages.length - 1]; if (lastMsg) pushMessageToCloud(lastMsg);
-        saveState(); renderTabContent();
-      };
-      document.querySelectorAll('.q-msg').forEach(b => b.addEventListener('click', () => send(b.dataset.q)));
-      document.getElementById('form-chat-tab').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const inp = document.getElementById('inp-chat-tab');
-        send(inp.value); inp.value = '';
+        lastPlaceStates[pl.id] = inside;
       });
     }
 
     // =========================================================
-    // MODALS
+    // FIREBASE FIRESTORE ENGINE
     // =========================================================
-    function showModal(title, html) {
-      document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-body').innerHTML = html;
-      document.getElementById('modal-backdrop').classList.remove('hidden');
-      lucide.createIcons();
-    }
-    function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
-
-    function openAddMemberModal() {
-      const colors = ['#5B3DF5', '#EC4899', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444'];
-      showModal('Yeni Aile Üyesi Ekle', `
-        <form id="form-add-mem" class="space-y-3">
-          <input id="inp-mem-name" required placeholder="Adı (Örn: Emre)" class="w-full px-3.5 py-2.5 rounded-xl y-card-alt text-sm focus:outline-none focus:ring-2 focus:ring-[#7C3AED]" />
-          <input id="inp-mem-role" placeholder="Rol (Örn: Abi, Teyze)" class="w-full px-3.5 py-2.5 rounded-xl y-card-alt text-sm focus:outline-none focus:ring-2 focus:ring-[#7C3AED]" />
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-xs font-black">Çevreye Ekle</button>
-        </form>`);
-      document.getElementById('form-add-mem').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const name = document.getElementById('inp-mem-name').value.trim();
-        const role = document.getElementById('inp-mem-role').value.trim() || 'Aile';
-        if (!name) return;
-        const c = getCircle();
-        const color = colors[c.members.length % colors.length];
-        const short = name.slice(0, 2).toUpperCase();
-        c.members.push({
-          id: 'm-' + Date.now(), name, short, role, color,
-          lat: 39.986964 + (Math.random() - 0.5) * 0.03,
-          lng: 32.864722 + (Math.random() - 0.5) * 0.03,
-          placeLabel: 'Keçiören', address: 'Ankara', status: 'stationary',
-          speed: 0, battery: 80 + Math.floor(Math.random() * 19), charging: false,
-          lastUpdated: 'Şimdi', safetyScore: 95,
-          history: [{ time: nowTime(), place: 'Çevreye katıldı', detail: role }]
-        });
-        saveState(); closeModal(); updateHeader(); renderMapOverlays(); renderTabContent(); fitAllMembers(true);
-        showToast(`${name} aile çevresine eklendi!`);
-      });
-    }
-
-    function openAddEcModal() {
-      showModal('Acil Durum Kişisi Ekle', `
-        <form id="form-ec" class="space-y-3">
-          <input id="inp-ec-name" required placeholder="Ad Soyad" class="w-full px-3.5 py-2.5 rounded-xl y-card-alt text-sm" />
-          <input id="inp-ec-phone" required placeholder="Telefon (05xx...)" class="w-full px-3.5 py-2.5 rounded-xl y-card-alt text-sm" />
-          <input id="inp-ec-rel" placeholder="Yakınlık (Örn: Anne, Baba)" class="w-full px-3.5 py-2.5 rounded-xl y-card-alt text-sm" />
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-xs font-black">Kaydet</button>
-        </form>`);
-      document.getElementById('form-ec').addEventListener('submit', (e) => {
-        e.preventDefault();
-        state.emergencyContacts.push({
-          id: 'ec-' + Date.now(),
-          name: document.getElementById('inp-ec-name').value.trim(),
-          phone: document.getElementById('inp-ec-phone').value.trim(),
-          relation: document.getElementById('inp-ec-rel').value.trim() || 'Aile'
-        });
-        saveState(); closeModal(); renderTabContent(); showToast('Acil durum kişisi kaydedildi');
-      });
-    }
-
-    function openSettingsModal() {
-      showModal('Ayarlar & APK Rehberi', `
-        <div class="space-y-2.5 mb-4">
-          <div class="flex items-center justify-between p-3 rounded-2xl y-card-alt">
-            <div><div class="text-xs font-extrabold">Karanlık Tema</div><div class="text-[11px] y-muted">Gece sürüşü için koyu arayüz</div></div>
-            <button id="set-dark" class="w-12 h-6 rounded-full p-0.5 transition ${state.darkMode ? 'bg-[#7C3AED]' : 'bg-gray-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition-transform ${state.darkMode ? 'translate-x-6' : 'translate-x-0'}"></span></button>
-          </div>
-          <div class="flex items-center justify-between p-3 rounded-2xl y-card-alt">
-            <div><div class="text-xs font-extrabold">Hayalet Modu</div><div class="text-[11px] y-muted">Konum paylaşımını gizle</div></div>
-            <button id="set-ghost" class="w-12 h-6 rounded-full p-0.5 transition ${state.ghostMode ? 'bg-[#7C3AED]' : 'bg-gray-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition-transform ${state.ghostMode ? 'translate-x-6' : 'translate-x-0'}"></span></button>
-          </div>
-          <div class="flex items-center justify-between p-3 rounded-2xl y-card-alt">
-            <div><div class="text-xs font-extrabold">Çarpışma Algılama</div><div class="text-[11px] y-muted">Ani darbe tespiti</div></div>
-            <button id="set-crash" class="w-12 h-6 rounded-full p-0.5 transition ${state.crashDetection ? 'bg-[#7C3AED]' : 'bg-gray-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition-transform ${state.crashDetection ? 'translate-x-6' : 'translate-x-0'}"></span></button>
-          </div>
-        </div>
-        <button id="btn-open-fb" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#10B981] to-[#059669] text-white text-xs font-black mb-3 shadow-sm">
-          ☁️ Firebase Bulut Ayarları (${fbReady ? 'Bağlı' : 'Bağla'})
-        </button>
-        <div class="p-3.5 rounded-2xl bg-[var(--y-primary-soft)] border border-[#7C3AED]/25 text-[11px] leading-relaxed space-y-1.5">
-          <div class="font-black text-[#7C3AED]">🔄 Veri Kaybetmeden Güncelleme</div>
-          <p class="y-muted">• Tüm aile verileri <strong>Firebase Firestore</strong> bulutunda tutulur.<br>• Yeni APK üretirken aynı <strong>applicationId</strong> ve aynı <strong>imza anahtarını (keystore)</strong> kullanıp yalnızca <strong>versionCode</strong> artır.<br>• Android yeni sürümü eskisinin üstüne kurar; hiçbir konum, sohbet veya ayar silinmez.</p>
-        </div>
-        <button id="btn-reset-demo" class="mt-3 w-full py-2 rounded-xl border border-red-400/40 text-red-500 text-xs font-extrabold hover:bg-red-500/10">İlk Kuruluma Dön (Sıfırla)</button>`);
-      document.getElementById('btn-open-fb').addEventListener('click', openFirebaseConfigModal);
-      document.getElementById('set-dark').addEventListener('click', () => { state.darkMode = !state.darkMode; applyTheme(); saveState(); openSettingsModal(); if (state.activeTab === 'surus') buildSpeedChart(); });
-      document.getElementById('set-ghost').addEventListener('click', () => { toggleGhost(); openSettingsModal(); });
-      document.getElementById('set-crash').addEventListener('click', () => { state.crashDetection = !state.crashDetection; saveState(); openSettingsModal(); renderTabContent(); });
-      document.getElementById('btn-reset-demo').addEventListener('click', () => {
-        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-        applyTheme(); updateHeader(); updateNavTabs(); renderMapOverlays(); renderTabContent(); closeModal(); openOnboarding(1);
-      });
-    }
-
-    function openInviteModal() {
-      const c = getCircle();
-      showModal('Aile Davet Kodu', `
-        <div class="text-center">
-          <p class="text-xs y-muted mb-3">Ailen bu kodu girerek <strong>${escapeHtml(c.name)}</strong> çevresine katılabilir:</p>
-          <div class="py-4 rounded-2xl bg-[var(--y-primary-soft)] border-2 border-dashed border-[#7C3AED] text-3xl font-mono font-black tracking-widest text-[#7C3AED] mb-4">${escapeHtml(c.inviteCode)}</div>
-          <button id="btn-copy" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-xs font-black">Kodu Kopyala</button>
-        </div>`);
-      document.getElementById('btn-copy').addEventListener('click', () => { copyText(c.inviteCode); showToast(`Kopyalandı: ${c.inviteCode}`); });
-    }
-
-    function openSosModal() {
-      let left = 5;
-      showModal('SOS Yardım Çağrısı', `
-        <div class="text-center py-2">
-          <div id="sos-num" class="mx-auto w-20 h-20 rounded-full bg-red-500/15 text-red-500 text-4xl font-black flex items-center justify-center mb-3">${left}</div>
-          <p class="text-xs font-bold mb-1">Acil durum uyarısı gönderiliyor...</p>
-          <p class="text-[11px] y-muted mb-4">Tüm aile üyelerine konumunuz iletilecek.</p>
-          <div class="flex gap-2">
-            <button id="sos-no" class="flex-1 py-2.5 rounded-xl y-card-alt text-xs font-extrabold">Vazgeç</button>
-            <button id="sos-now" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-xs font-extrabold">Hemen Gönder</button>
-          </div>
-        </div>`);
-      if (sosTimerId) clearInterval(sosTimerId);
-      sosTimerId = setInterval(() => {
-        left--;
-        const el = document.getElementById('sos-num');
-        if (el) el.textContent = Math.max(0, left);
-        if (left <= 0) activateSos();
-      }, 1000);
-      document.getElementById('sos-no').addEventListener('click', () => { clearInterval(sosTimerId); sosTimerId = null; closeModal(); showToast('SOS iptal edildi'); });
-      document.getElementById('sos-now').addEventListener('click', activateSos);
-    }
-
-    function activateSos() {
-      if (sosTimerId) { clearInterval(sosTimerId); sosTimerId = null; }
-      state.sosActive = true; closeModal();
-      if (fbReady && fbDb) {
-        const sc = getCircle();
-        if (sc && sc.inviteCode && sc.inviteCode !== '---') {
-          fbDb.collection('circles').doc(sc.inviteCode.toUpperCase()).set({
-            sosActive: true, sosBy: state.userProfile.name || 'Aile Üyesi', updatedAt: Date.now()
-          }, { merge: true }).catch(() => {});
-        }
-      }
-      document.getElementById('sos-banner').classList.remove('hidden');
-      document.getElementById('top-bar').classList.add('top-12');
-      document.getElementById('top-bar').classList.remove('top-3');
-      getCircle().messages.push({ id: 'ms-' + Date.now(), sender: 'Yiğit360 SOS', color: '#EF4444', text: '🚨 ACİL DURUM: Yiğit SOS başlattı!', time: nowTime(), mine: false });
-      pushNotif('alert-triangle', '#EF4444', 'SOS ACİL DURUM AKTİF', 'Canlı konumunuz aileyle paylaşıldı.');
-      renderMapOverlays(); renderTabContent(); showToast('SOS uyarısı gönderildi!');
-    }
-
-    function cancelSos() {
-      state.sosActive = false;
-      if (fbReady && fbDb) {
-        const sc = getCircle();
-        if (sc && sc.inviteCode && sc.inviteCode !== '---') {
-          fbDb.collection('circles').doc(sc.inviteCode.toUpperCase()).set({
-            sosActive: false, updatedAt: Date.now()
-          }, { merge: true }).catch(() => {});
-        }
-      }
-      document.getElementById('sos-banner').classList.add('hidden');
-      document.getElementById('top-bar').classList.remove('top-12');
-      document.getElementById('top-bar').classList.add('top-3');
-      renderMapOverlays(); renderTabContent(); showToast('SOS kapatıldı');
-    }
-
-    function handleMapPick(lat, lng) {
-      pickPlaceMode = false;
-      document.body.classList.remove('pick-cursor');
-      document.getElementById('pick-banner').classList.add('hidden');
-      showModal('Yeni Yer Ekle', `
-        <form id="form-pl" class="space-y-3">
-          <input id="inp-pl-name" required placeholder="Örn: Okul, Spor Salonu" class="w-full px-3.5 py-2.5 rounded-xl y-card-alt text-sm" />
-          <label class="block text-xs font-bold">Yarıçap: <span id="lbl-pl-r">300</span> m</label>
-          <input id="inp-pl-r" type="range" min="150" max="800" step="50" value="300" class="w-full accent-[#7C3AED]" />
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-xs font-black">Kaydet</button>
-        </form>`);
-      const ri = document.getElementById('inp-pl-r');
-      ri.addEventListener('input', () => document.getElementById('lbl-pl-r').textContent = ri.value);
-      document.getElementById('form-pl').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const name = document.getElementById('inp-pl-name').value.trim();
-        if (!name) return;
-        getCircle().places.push({ id: 'pl-' + Date.now(), name, address: 'Haritadan seçildi', lat, lng, radius: parseInt(ri.value, 10), icon: 'map-pin', color: '#7C3AED', notifyArrive: true, notifyLeave: true });
-        saveState(); pushSelfToCloud(); closeModal(); renderMapOverlays(); renderTabContent(); map.flyTo([lat, lng], 15, { duration: 0.65 });
-        showToast(`"${name}" yeri eklendi!`);
-      });
-    }
-
-    function openCircleDropdown() {
-      const dd = document.getElementById('circle-dropdown');
-      const willOpen = dd.classList.contains('hidden');
-      dd.classList.toggle('hidden', !willOpen);
-      if (willOpen) {
-        document.getElementById('circle-list').innerHTML = state.circles.map(c => `
-          <button data-cid="${c.id}" class="w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between ${c.id === state.activeCircleId ? 'bg-[var(--y-primary-soft)] text-[#7C3AED]' : 'hover:bg-violet-500/10'}">
-            <div><div class="text-xs font-extrabold">${escapeHtml(c.name)}</div><div class="text-[10px] y-muted">${c.members.length} üye • ${escapeHtml(c.inviteCode)}</div></div>
-            ${c.id === state.activeCircleId ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
-          </button>`).join('');
-        dd.querySelectorAll('[data-cid]').forEach(b => b.addEventListener('click', () => {
-          state.activeCircleId = b.dataset.cid; state.selectedMemberId = null; dd.classList.add('hidden');
-          saveState(); updateHeader(); renderMapOverlays(); renderTabContent(); fitAllMembers(true);
-        }));
-        lucide.createIcons();
-      }
-    }
-
-    function openNewCircleModal() {
-      showModal('Yeni Çevre Oluştur', `
-        <form id="form-nc" class="space-y-3">
-          <input id="inp-nc" required placeholder="Çevre adı (Örn: Kuzenler)" class="w-full px-3.5 py-2.5 rounded-xl y-card-alt text-sm" />
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-xs font-black">Oluştur</button>
-        </form>`);
-      document.getElementById('form-nc').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const name = document.getElementById('inp-nc').value.trim();
-        if (!name) return;
-        const id = 'c-' + Date.now();
-        const code = 'YGT-' + Math.floor(100 + Math.random() * 899);
-        state.circles.push({
-          id, name, inviteCode: code,
-          members: [makeSelfMember()],
-          places: [],
-          messages: [{ id: 'm-' + Date.now(), sender: 'Yiğit360', color: '#5B3DF5', text: `"${name}" çevresi oluşturuldu!`, time: nowTime(), mine: false }],
-          trips: []
-        });
-        state.activeCircleId = id; state.selectedMemberId = null;
-        saveState(); closeModal(); updateHeader(); renderMapOverlays(); renderTabContent(); showToast(`"${name}" oluşturuldu`);
-      });
-    }
-
-    function openJoinCircleModal() {
-      showModal('Kod ile Katıl', `
-        <form id="form-jc" class="space-y-3">
-          <input id="inp-jc" required placeholder="YGT-360 veya ANK-915" class="w-full px-3.5 py-2.5 rounded-xl y-card-alt text-sm uppercase font-mono" />
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-xs font-black">Katıl</button>
-        </form>`);
-      document.getElementById('form-jc').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const code = document.getElementById('inp-jc').value.trim().toUpperCase();
-        const m = state.circles.find(c => c.inviteCode === code);
-        if (m) {
-          state.activeCircleId = m.id; state.selectedMemberId = null; saveState(); closeModal();
-          updateHeader(); renderMapOverlays(); renderTabContent(); fitAllMembers(true); showToast(`${m.name} açıldı`);
-        } else { showToast('Kod bulunamadı (YGT-360 / ANK-915)'); }
-      });
-    }
-
-    function openNotifDrawer() {
-      state.notifications.forEach(n => n.unread = false);
-      updateHeader();
-      document.getElementById('drawer-backdrop').classList.remove('hidden');
-      document.getElementById('notif-drawer').classList.remove('hidden');
-      document.getElementById('notif-body').innerHTML = state.notifications.length
-        ? state.notifications.map(n => `
-          <div class="p-3 rounded-2xl y-card-alt flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0" style="background:${n.color}"><i data-lucide="${n.icon}" class="w-4 h-4"></i></div>
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-extrabold">${escapeHtml(n.title)}</div>
-              <div class="text-[11px] y-muted mt-0.5">${escapeHtml(n.desc)}</div>
-              <div class="text-[10px] font-bold text-[#7C3AED] mt-1">${escapeHtml(n.time)}</div>
-            </div>
-          </div>`).join('')
-        : `<div class="text-center text-xs y-muted py-10">Bildirim bulunmuyor</div>`;
-      lucide.createIcons();
-    }
-
-    function closeNotifDrawer() {
-      document.getElementById('drawer-backdrop').classList.add('hidden');
-      document.getElementById('notif-drawer').classList.add('hidden');
-    }
-
-    // =========================================================
-    // HELPERS
-    // =========================================================
-    function toggleGhost() {
-      state.ghostMode = !state.ghostMode;
-      saveState(); updateHeader(); renderMapOverlays(); renderTabContent();
-      showToast(state.ghostMode ? 'Hayalet Modu açıldı' : 'Hayalet Modu kapatıldı');
-    }
-
-    function sendCheckIn() {
-      const nm = state.userProfile.name || 'Sen'; getCircle().messages.push({ id: 'ci-' + Date.now(), sender: `${nm} (Sen)`, color: state.userProfile.color || '#5B3DF5', text: '📍 Check-In: Güvendeyim! ✅', time: nowTime(), mine: true });
-      pushNotif('check-circle-2', '#10B981', 'Check-In gönderildi', 'Tüm çevre bilgilendirildi.');
-      saveState(); showToast('Check-In aileyle paylaşıldı!');
-    }
-
-    function pushNotif(icon, color, title, desc) {
-      state.notifications.unshift({ id: 'n-' + Date.now(), icon, color, title, desc, time: nowTime(), unread: true });
-      updateHeader();
-    }
-
-    function setMobileSheet(mode) {
-      const sh = document.getElementById('main-sheet');
-      sh.classList.remove('sheet-collapsed', 'sheet-half', 'sheet-expanded');
-      state.mobileSheetSize = mode;
-      sh.classList.add(`sheet-${mode}`);
-      setTimeout(() => map.invalidateSize(), 300);
-    }
-
-    function copyText(t) {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(() => fbCopy(t));
-      else fbCopy(t);
-    }
-    function fbCopy(t) {
-      const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0';
-      document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(a);
-    }
-
-    function showToast(msg) {
-      const w = document.getElementById('toast-wrap');
-      const el = document.createElement('div');
-      el.className = 'bg-[#140F2D]/95 text-white px-4 py-2 rounded-full text-xs font-bold shadow-2xl transition-all duration-300 opacity-0 translate-y-2';
-      el.textContent = msg; w.appendChild(el);
-      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
-      setTimeout(() => { el.classList.add('opacity-0', '-translate-y-2'); setTimeout(() => el.remove(), 300); }, 2600);
-    }
-
-    function nowTime() {
-      const d = new Date();
-      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    }
-
-    function escapeHtml(s) {
-      return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-    }
-
-
-    // =========================================================
-    // FIRST-LAUNCH ONBOARDING CONTROLLER
-    // =========================================================
-    let obDraft = {
-      name: '',
-      role: 'Yönetici',
-      color: '#5B3DF5',
-      mode: 'create', // create | join
-      circleName: '',
-      joinCode: '',
-      generatedCode: ''
-    };
-
-    function generateFamilyCode(prefix) {
-      const clean = (prefix || 'YGT').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3).padEnd(3, 'X');
-      const num = Math.floor(100 + Math.random() * 899);
-      return `${clean}-${num}`;
-    }
-
-    function makeSelfMember() {
-      const nm = state.userProfile.name || 'Ben';
-      const short = nm.trim().slice(0, 2).toUpperCase();
-      return {
-        id: 'm-yigit-self',
-        name: `${nm} (Sen)`,
-        short,
-        role: state.userProfile.role || 'Yönetici',
-        color: state.userProfile.color || '#5B3DF5',
-        lat: state.userProfile.lat || 39.986964,
-        lng: state.userProfile.lng || 32.864722,
-        placeLabel: state.userProfile.gpsGranted ? 'Gerçek Konumum' : 'Başlangıç Konumu',
-        address: state.userProfile.gpsGranted ? `${state.userProfile.lat.toFixed(4)}, ${state.userProfile.lng.toFixed(4)}` : 'GPS bekleniyor',
-        status: 'stationary',
-        speed: 0,
-        battery: 100,
-        charging: false,
-        lastUpdated: 'Şimdi',
-        safetyScore: 100,
-        history: [{ time: nowTime(), place: 'Yiğit360 kuruldu', detail: 'Çevreye katıldın' }]
-      };
-    }
-
-    function updateObDots(step) {
-      const dots = document.getElementById('ob-step-dots');
-      if (!dots) return;
-      dots.innerHTML = [1, 2, 3, 4].map(i =>
-        `<span class="h-1.5 rounded-full transition-all ${i === step ? 'w-5 bg-white' : i < step ? 'w-2 bg-emerald-400' : 'w-2 bg-white/30'}"></span>`
-      ).join('');
-    }
-
-    function openOnboarding(step = 1) {
-      document.getElementById('onboarding-overlay').classList.remove('hidden');
-      renderOnboardingStep(step);
-      lucide.createIcons();
-    }
-
-    function closeOnboarding() {
-      document.getElementById('onboarding-overlay').classList.add('hidden');
-    }
-
-    function renderOnboardingStep(step) {
-      updateObDots(step);
-      const body = document.getElementById('ob-body');
-
-      if (step === 1) {
-        const colors = ['#5B3DF5', '#EC4899', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444'];
-        body.innerHTML = `
-          <h1 class="text-2xl font-black mb-1">Hoş geldin 👋</h1>
-          <p class="text-xs text-violet-100 mb-5">Yiğit360'ı ailenle ilk kez kuruyorsun. Önce kendi profilini oluştur.</p>
-          <form id="ob-form-1" class="space-y-4">
-            <div>
-              <label class="block text-[11px] font-bold text-violet-100 mb-1.5">Adın</label>
-              <input id="ob-name" required value="${escapeHtml(obDraft.name)}" placeholder="Örn: Yiğit" class="w-full px-4 py-3 rounded-2xl bg-white/15 border border-white/25 text-white placeholder-white/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-white" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-violet-100 mb-1.5">Ailedeki Rolün</label>
-              <select id="ob-role" class="w-full px-4 py-3 rounded-2xl bg-white/15 border border-white/25 text-white text-sm font-semibold focus:outline-none">
-                <option class="text-black" value="Yönetici" ${obDraft.role === 'Yönetici' ? 'selected' : ''}>Yönetici</option>
-                <option class="text-black" value="Anne" ${obDraft.role === 'Anne' ? 'selected' : ''}>Anne</option>
-                <option class="text-black" value="Baba" ${obDraft.role === 'Baba' ? 'selected' : ''}>Baba</option>
-                <option class="text-black" value="Çocuk / Kardeş" ${obDraft.role === 'Çocuk / Kardeş' ? 'selected' : ''}>Çocuk / Kardeş</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-violet-100 mb-1.5">Harita Rengin</label>
-              <div class="flex gap-2.5">
-                ${colors.map(c => `<button type="button" data-ob-color="${c}" class="w-9 h-9 rounded-full transition ${obDraft.color === c ? 'ring-3 ring-white scale-110' : 'opacity-70 hover:opacity-100'}" style="background:${c}"></button>`).join('')}
-              </div>
-            </div>
-            <button type="submit" class="w-full py-3.5 rounded-2xl bg-white text-[#5B3DF5] text-sm font-black shadow-xl hover:bg-violet-50 transition mt-2">
-              Devam Et →
-            </button>
-          </form>`;
-        body.querySelectorAll('[data-ob-color]').forEach(btn => btn.addEventListener('click', () => {
-          obDraft.color = btn.dataset.obColor;
-          obDraft.name = document.getElementById('ob-name').value;
-          obDraft.role = document.getElementById('ob-role').value;
-          renderOnboardingStep(1);
-        }));
-        document.getElementById('ob-form-1').addEventListener('submit', (e) => {
-          e.preventDefault();
-          obDraft.name = document.getElementById('ob-name').value.trim();
-          obDraft.role = document.getElementById('ob-role').value;
-          if (!obDraft.name) return;
-          renderOnboardingStep(2);
-        });
-      } else if (step === 2) {
-        body.innerHTML = `
-          <h1 class="text-2xl font-black mb-1">Aile Çevresi</h1>
-          <p class="text-xs text-violet-100 mb-4">Yeni bir aile grubu oluştur veya mevcut bir aile kodunu gir.</p>
-          <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-white/10 mb-4">
-            <button id="ob-mode-create" type="button" class="py-2 rounded-xl text-xs font-extrabold transition ${obDraft.mode === 'create' ? 'bg-white text-[#5B3DF5]' : 'text-white/80'}">Yeni Oluştur</button>
-            <button id="ob-mode-join" type="button" class="py-2 rounded-xl text-xs font-extrabold transition ${obDraft.mode === 'join' ? 'bg-white text-[#5B3DF5]' : 'text-white/80'}">Kod ile Katıl</button>
-          </div>
-          <form id="ob-form-2" class="space-y-4">
-            ${obDraft.mode === 'create' ? `
-              <div>
-                <label class="block text-[11px] font-bold text-violet-100 mb-1.5">Aile Çevresi Adı</label>
-                <input id="ob-circle-name" required value="${escapeHtml(obDraft.circleName)}" placeholder="Örn: Yılmaz Ailesi" class="w-full px-4 py-3 rounded-2xl bg-white/15 border border-white/25 text-white placeholder-white/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-white" />
-              </div>
-              <p class="text-[11px] text-violet-200 leading-relaxed">Çevreni kurduğunda sana özel 6 haneli bir <strong>Aile Davet Kodu</strong> oluşturulacak.</p>
-            ` : `
-              <div>
-                <label class="block text-[11px] font-bold text-violet-100 mb-1.5">Aile Davet Kodu</label>
-                <input id="ob-join-code" required value="${escapeHtml(obDraft.joinCode)}" placeholder="Örn: YLM-482" class="w-full px-4 py-3 rounded-2xl bg-white/15 border border-white/25 text-white placeholder-white/50 text-base font-mono uppercase tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-white" />
-              </div>
-              <p class="text-[11px] text-violet-200 leading-relaxed">Ailenden birinin paylaştığı kodu gir. Farklı telefonlar arası gerçek eşitleme için Firebase/Supabase bağlantısı gerekir.</p>
-            `}
-            <div class="flex gap-2 pt-1">
-              <button type="button" id="ob-back-2" class="px-4 py-3 rounded-2xl bg-white/15 text-white text-xs font-extrabold">← Geri</button>
-              <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-white text-[#5B3DF5] text-sm font-black shadow-xl">${obDraft.mode === 'create' ? 'Çevreyi Kur →' : 'Katıl →'}</button>
-            </div>
-          </form>`;
-        document.getElementById('ob-mode-create').addEventListener('click', () => { obDraft.mode = 'create'; renderOnboardingStep(2); });
-        document.getElementById('ob-mode-join').addEventListener('click', () => { obDraft.mode = 'join'; renderOnboardingStep(2); });
-        document.getElementById('ob-back-2').addEventListener('click', () => renderOnboardingStep(1));
-        document.getElementById('ob-form-2').addEventListener('submit', (e) => {
-          e.preventDefault();
-          if (obDraft.mode === 'create') {
-            obDraft.circleName = document.getElementById('ob-circle-name').value.trim();
-            if (!obDraft.circleName) return;
-            obDraft.generatedCode = generateFamilyCode(obDraft.circleName);
-          } else {
-            obDraft.joinCode = document.getElementById('ob-join-code').value.trim().toUpperCase();
-            if (!obDraft.joinCode) return;
-            obDraft.generatedCode = obDraft.joinCode;
-            obDraft.circleName = obDraft.circleName || 'Katılınan Aile';
-          }
-          renderOnboardingStep(3);
-        });
-      } else if (step === 3) {
-        body.innerHTML = `
-          <div class="text-center py-2">
-            <div class="mx-auto w-20 h-20 rounded-full bg-emerald-400/20 border-2 border-emerald-300 flex items-center justify-center mb-4">
-              <i data-lucide="map-pin" class="w-9 h-9 text-emerald-300"></i>
-            </div>
-            <h1 class="text-2xl font-black mb-1">Konum İzni</h1>
-            <p class="text-xs text-violet-100 leading-relaxed mb-5">Ailenin seni haritada görebilmesi ve SOS gönderdiğinde gerçek koordinatının paylaşılması için GPS iznini aç.</p>
-            <div id="ob-gps-status" class="hidden mb-3 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-300/40 text-xs font-bold text-emerald-100"></div>
-            <button id="ob-btn-gps" type="button" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-black shadow-xl mb-2.5 transition">
-              Konumumu Etkinleştir (GPS)
-            </button>
-            <button id="ob-btn-skip-gps" type="button" class="w-full py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition">
-              Şimdilik Atla →
-            </button>
-          </div>`;
-        lucide.createIcons();
-        document.getElementById('ob-btn-gps').addEventListener('click', () => {
-          const st = document.getElementById('ob-gps-status');
-          if (!navigator.geolocation) {
-            st.textContent = 'Bu cihazda GPS yok; varsayılan konumla devam ediliyor.';
-            st.classList.remove('hidden');
-            setTimeout(() => renderOnboardingStep(4), 900);
-            return;
-          }
-          st.textContent = 'GPS konumu alınıyor...';
-          st.classList.remove('hidden');
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              state.userProfile.lat = pos.coords.latitude;
-              state.userProfile.lng = pos.coords.longitude;
-              state.userProfile.gpsGranted = true;
-              st.textContent = '✓ Gerçek GPS konumun alındı!';
-              setTimeout(() => renderOnboardingStep(4), 700);
-            },
-            () => {
-              st.textContent = 'İzin verilmedi; haritada daha sonra tekrar açabilirsin.';
-              setTimeout(() => renderOnboardingStep(4), 900);
-            },
-            { enableHighAccuracy: true, timeout: 6000 }
-          );
-        });
-        document.getElementById('ob-btn-skip-gps').addEventListener('click', () => renderOnboardingStep(4));
-      } else if (step === 4) {
-        body.innerHTML = `
-          <div class="text-center">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-1">Kurulum Tamamlandı ✓</div>
-            <h1 class="text-2xl font-black mb-1">${escapeHtml(obDraft.circleName)}</h1>
-            <p class="text-xs text-violet-100 mb-4">Bu kodu ailene gönder; uygulamaya girip doğrudan bu çevreye katılabilirler:</p>
-            <div class="py-5 px-4 rounded-3xl bg-white/15 border-2 border-dashed border-white/60 mb-3">
-              <div class="text-[10px] font-bold text-violet-200 uppercase tracking-widest mb-1">Aile Davet Kodu</div>
-              <div class="text-4xl font-mono font-black tracking-widest text-white">${escapeHtml(obDraft.generatedCode)}</div>
-            </div>
-            <button id="ob-copy-code" type="button" class="w-full py-2.5 rounded-2xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold mb-3 transition">
-              📋 Kodu Kopyala
-            </button>
-            <button id="ob-finish" type="button" class="w-full py-3.5 rounded-2xl bg-white text-[#5B3DF5] text-sm font-black shadow-2xl hover:bg-violet-50 transition">
-              Haritaya Geç →
-            </button>
-          </div>`;
-        document.getElementById('ob-copy-code').addEventListener('click', () => {
-          copyText(obDraft.generatedCode);
-          showToast(`Aile kodu kopyalandı: ${obDraft.generatedCode}`);
-        });
-        document.getElementById('ob-finish').addEventListener('click', () => {
-          state.userProfile.name = obDraft.name;
-          state.userProfile.role = obDraft.role;
-          state.userProfile.color = obDraft.color;
-          const cid = 'c-' + Date.now();
-          state.circles = [{
-            id: cid,
-            name: obDraft.circleName,
-            inviteCode: obDraft.generatedCode,
-            members: [makeSelfMember()],
-            places: [],
-            messages: [{
-              id: 'm-init', sender: 'Yiğit360', color: '#5B3DF5',
-              text: `"${obDraft.circleName}" oluşturuldu! Aile kodun: ${obDraft.generatedCode}`,
-              time: nowTime(), mine: false
-            }],
-            trips: []
-          }];
-          state.activeCircleId = cid;
-          state.onboarded = true;
-          state.notifications = [{
-            id: 'n-init', icon: 'sparkles', color: '#5B3DF5',
-            title: 'Yiğit360 hazır!', desc: `Aile kodun: ${obDraft.generatedCode}`, time: nowTime(), unread: true
-          }];
-          saveState();
-          if (fbReady) { subscribeToActiveCircle(); pushSelfToCloud(); }
-          closeOnboarding();
-          updateHeader();
-          updateNavTabs();
-          renderMapOverlays();
-          renderTabContent();
-          const self = getCircle().members[0];
-          if (self) map.flyTo([self.lat, self.lng], 14, { duration: 0.7 });
-          showToast(`Hoş geldin ${state.userProfile.name}!`);
-        });
-      }
-    }
-
-
-    // =========================================================
-    // FIREBASE FIRESTORE CLOUD SYNC ENGINE
-    // =========================================================
-    const FB_CFG_KEY = 'yigit360_firebase_cfg';
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyAO0KXwzljNP0UkUgROrfD-ShBy6GXnpwE",
-      authDomain: "yigit360-f33a7.firebaseapp.com",
-      projectId: "yigit360-f33a7",
-      storageBucket: "yigit360-f33a7.firebasestorage.app",
-      messagingSenderId: "1048673918526",
-      appId: "1:1048673918526:web:77bc84059e056da4bafb6f",
-      measurementId: "G-46ZXHEWRDE"
-    };
-    let fbApp = null, fbDb = null, fbReady = false;
-    let fbUnsubCircle = null, fbUnsubMembers = null, fbUnsubMsgs = null;
-
     function getSavedFirebaseCfg() {
       try {
         const raw = localStorage.getItem(FB_CFG_KEY);
@@ -1831,20 +651,29 @@
     function initFirebase(cfg) {
       if (!cfg || !cfg.apiKey || !cfg.projectId || typeof firebase === 'undefined') {
         fbReady = false;
+        updateCloudDot();
         return false;
       }
       try {
-        if (fbApp) { fbDb = firebase.firestore(); }
-        else { fbApp = firebase.initializeApp(cfg); fbDb = firebase.firestore(); }
+        if (!fbApp) fbApp = firebase.initializeApp(cfg);
+        fbDb = firebase.firestore();
         fbReady = true;
+        updateCloudDot();
         updateHeader();
         if (state.activeCircleId) subscribeToActiveCircle();
         return true;
-      } catch (err) {
+      } catch (e) {
         fbReady = false;
-        console.warn('Firebase init error:', err);
+        updateCloudDot();
         return false;
       }
+    }
+
+    function updateCloudDot() {
+      const dot = document.getElementById('cloud-dot');
+      if (!dot) return;
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${fbReady ? 'bg-emerald-500' : 'bg-amber-400'}`;
+      dot.title = fbReady ? 'Firebase Bulut Bağlı' : 'Yerel Mod';
     }
 
     function clearCloudListeners() {
@@ -1860,52 +689,60 @@
       if (!c || !c.inviteCode || c.inviteCode === '---') return;
       const code = c.inviteCode.toUpperCase();
 
-      // Sync circle places & SOS state
       fbUnsubCircle = fbDb.collection('circles').doc(code).onSnapshot((doc) => {
         if (!doc.exists) return;
         const data = doc.data();
-        if (Array.isArray(data.places)) c.places = data.places;
-        if (data.sosActive && !state.sosActive) {
-          showToast(`🚨 ${data.sosBy || 'Bir aile üyesi'} SOS çağrısı başlattı!`);
+        if (Array.isArray(data.places)) {
+          c.places = data.places;
+          syncPlaceLayers();
+          if (state.activeTab === 'yerler') renderTabContent(true);
         }
-        renderMapOverlays();
+        if (data.sosActive && data.sosById !== getSelfId()) {
+          showToast(`🚨 ${data.sosBy || 'Aile üyesi'} SOS başlattı!`);
+        }
       }, () => {});
 
-      // Sync live family member locations
       fbUnsubMembers = fbDb.collection('circles').doc(code).collection('members').onSnapshot((snap) => {
+        let changed = false;
         snap.forEach((doc) => {
           const remote = doc.data();
-          if (!remote || !remote.id) return;
-          const localIdx = c.members.findIndex(m => m.id === remote.id);
-          if (localIdx >= 0) {
-            c.members[localIdx] = { ...c.members[localIdx], ...remote };
-            if (memberMarkers[remote.id]) {
-              memberMarkers[remote.id].setLatLng([remote.lat, remote.lng]);
-            }
+          if (!remote || !remote.id || remote.id === getSelfId()) return;
+          const idx = c.members.findIndex(m => m.id === remote.id);
+          if (idx >= 0) {
+            c.members[idx] = { ...c.members[idx], ...remote };
           } else {
             c.members.push(remote);
           }
+          updateMemberMarker(remote);
+          changed = true;
         });
-        saveState();
-        updateHeader();
-        if (state.activeTab === 'konum') renderTabContent(true);
+        if (changed) {
+          saveState();
+          updateHeader();
+          if (state.activeTab === 'konum' && !state.selectedMemberId) renderTabContent(true);
+        }
       }, () => {});
 
-      // Sync live chat messages
       fbUnsubMsgs = fbDb.collection('circles').doc(code).collection('messages')
-        .orderBy('ts', 'asc').limitToLast(80).onSnapshot((snap) => {
+        .orderBy('ts', 'asc').limitToLast(60).onSnapshot((snap) => {
           const list = [];
-          snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-          if (list.length) {
-            c.messages = list.map(m => ({ ...m, mine: m.senderId === getSelfId() }));
-            if (state.activeTab === 'sohbet') renderTabContent(true);
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          if (!list.length) return;
+          c.messages = list.map(m => ({ ...m, mine: m.senderId === getSelfId() }));
+          if (state.activeTab === 'sohbet') {
+            renderTabContent(true);
+          } else {
+            state.unreadChat = true;
+            updateHeader();
           }
         }, () => {});
     }
 
-    function getSelfId() {
-      const m = getCircle().members.find(isSelf);
-      return m ? m.id : 'self';
+    function throttledPushSelf() {
+      const now = Date.now();
+      if (now - lastCloudPushAt < 5000) return;
+      lastCloudPushAt = now;
+      pushSelfToCloud();
     }
 
     function pushSelfToCloud() {
@@ -1915,10 +752,19 @@
       if (!self || !c.inviteCode || c.inviteCode === '---') return;
       const code = c.inviteCode.toUpperCase();
       fbDb.collection('circles').doc(code).set({
-        name: c.name, inviteCode: code, places: c.places, updatedAt: Date.now()
+        name: c.name, inviteCode: code, updatedAt: Date.now()
       }, { merge: true }).catch(() => {});
       fbDb.collection('circles').doc(code).collection('members').doc(self.id).set({
         ...self, updatedAt: Date.now()
+      }, { merge: true }).catch(() => {});
+    }
+
+    function pushPlacesToCloud() {
+      if (!fbReady || !fbDb) return;
+      const c = getCircle();
+      if (!c.inviteCode || c.inviteCode === '---') return;
+      fbDb.collection('circles').doc(c.inviteCode.toUpperCase()).set({
+        places: c.places, updatedAt: Date.now()
       }, { merge: true }).catch(() => {});
     }
 
@@ -1932,43 +778,819 @@
       }).catch(() => {});
     }
 
-    function openFirebaseConfigModal() {
-      const cur = getSavedFirebaseCfg();
-      showModal('Firebase Bulut Bağlantısı', `
-        <p class="text-[11px] y-muted leading-relaxed mb-3">
-          Gerçek zamanlı aile konum eşitlemesi için <strong>Firebase Console</strong>'dan aldığın <code>firebaseConfig</code> JSON bilgisini aşağıya yapıştır.
-        </p>
-        <div class="mb-2 flex items-center gap-2 text-xs font-extrabold">
-          <span class="w-2.5 h-2.5 rounded-full ${fbReady ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
-          <span>Durum: ${fbReady ? 'Bulut Aktif (Canlı Eşitleme)' : 'Yerel Mod (Cihaz İçi)'}</span>
-        </div>
-        <textarea id="inp-fb-json" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full p-3 rounded-2xl y-card-alt text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-[#7C3AED] mb-3">${cur ? escapeHtml(JSON.stringify(cur, null, 2)) : ''}</textarea>
-        <div class="flex gap-2">
-          <button id="btn-fb-save" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#5B3DF5] to-[#7C3AED] text-white text-xs font-black">Bağlan ve Kaydet</button>
-          ${cur ? '<button id="btn-fb-disconnect" class="px-3 py-2.5 rounded-xl border border-red-400/40 text-red-500 text-xs font-extrabold">Kes</button>' : ''}
-        </div>
-      `);
-      document.getElementById('btn-fb-save').addEventListener('click', () => {
-        try {
-          const parsed = JSON.parse(document.getElementById('inp-fb-json').value.trim());
-          localStorage.setItem(FB_CFG_KEY, JSON.stringify(parsed));
-          if (initFirebase(parsed)) {
-            pushSelfToCloud();
-            closeModal();
-            showToast('Firebase bulut bağlantısı kuruldu!');
-          } else {
-            showToast('Config eksik (apiKey ve projectId gerekli)');
-          }
-        } catch (e) {
-          showToast('Geçersiz JSON formatı');
+    async function fetchCircleFromCloud(code) {
+      if (!fbReady || !fbDb) return null;
+      try {
+        const doc = await fbDb.collection('circles').doc(code.toUpperCase()).get();
+        if (!doc.exists) return null;
+        return doc.data();
+      } catch (e) { return null; }
+    }
+
+    // =========================================================
+    // MAP — IN-PLACE MARKER & PLACE UPDATES (ZERO LAG!)
+    // =========================================================
+    function initMap() {
+      map = L.map('map', {
+        center: [state.userProfile.lat, state.userProfile.lng],
+        zoom: 13, zoomControl: false, attributionControl: true, preferCanvas: true
+      });
+      baseTileLayer = L.tileLayer(ARCGIS_LAYERS[state.activeLayer] || ARCGIS_LAYERS.street, {
+        maxZoom: 19, attribution: 'Harita © Esri'
+      }).addTo(map);
+      map.on('click', (e) => { if (pickPlaceMode) handleMapPick(e.latlng.lat, e.latlng.lng); });
+      syncAllMapLayers();
+    }
+
+    function switchMapLayer(key) {
+      if (!ARCGIS_LAYERS[key]) return;
+      state.activeLayer = key;
+      map.removeLayer(baseTileLayer);
+      baseTileLayer = L.tileLayer(ARCGIS_LAYERS[key], { maxZoom: 19, attribution: 'Harita © Esri' }).addTo(map);
+      document.querySelectorAll('.layer-opt').forEach(btn => {
+        const active = btn.dataset.layer === key;
+        btn.className = `layer-opt w-full text-left px-3 py-2 rounded-xl text-xs font-bold ${active ? 'bg-[#5B3DF5] text-white' : ''}`;
+      });
+      document.getElementById('layer-popover').classList.add('hidden');
+      saveState();
+    }
+
+    function syncAllMapLayers() {
+      syncPlaceLayers();
+      syncMemberMarkers();
+    }
+
+    function syncPlaceLayers() {
+      const c = getCircle();
+      const validIds = new Set(c.places.map(p => p.id));
+
+      // Remove deleted places
+      Object.keys(placeCircles).forEach(id => {
+        if (!validIds.has(id)) {
+          map.removeLayer(placeCircles[id]); delete placeCircles[id];
+          if (placeLabels[id]) { map.removeLayer(placeLabels[id]); delete placeLabels[id]; }
         }
       });
-      const disc = document.getElementById('btn-fb-disconnect');
-      if (disc) disc.addEventListener('click', () => {
-        try { localStorage.removeItem(FB_CFG_KEY); } catch (e) {}
-        clearCloudListeners(); fbReady = false; updateHeader(); closeModal();
-        showToast('Yerel moda dönüldü');
+
+      // Add or update in-place
+      c.places.forEach(pl => {
+        if (placeCircles[pl.id]) {
+          placeCircles[pl.id].setLatLng([pl.lat, pl.lng]).setRadius(pl.radius);
+          placeLabels[pl.id].setLatLng([pl.lat, pl.lng]);
+        } else {
+          const geo = L.circle([pl.lat, pl.lng], {
+            color: pl.color, fillColor: pl.color, fillOpacity: 0.13,
+            weight: 2, dashArray: '6, 6', radius: pl.radius
+          }).addTo(map);
+          geo.on('click', () => { state.activeTab = 'yerler'; updateNavTabs(); renderTabContent(); });
+          placeCircles[pl.id] = geo;
+
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="y-place-pill" style="border-color:${pl.color}">
+                     <span style="width:7px;height:7px;border-radius:99px;background:${pl.color};display:inline-block;"></span>
+                     <span>${escapeHtml(pl.name)}</span>
+                   </div>`,
+            iconSize: null, iconAnchor: [-10, 10]
+          });
+          placeLabels[pl.id] = L.marker([pl.lat, pl.lng], { icon }).addTo(map);
+        }
       });
+    }
+
+    function buildMemberIcon(m) {
+      const selected = state.selectedMemberId === m.id;
+      const selfSos = state.sosActive && isSelf(m);
+      const hasBat = m.battery !== null && m.battery !== undefined;
+      const batColor = !hasBat ? '#9CA3AF' : m.battery <= 25 ? '#EF4444' : m.battery <= 50 ? '#F59E0B' : '#10B981';
+
+      const badge = selfSos
+        ? `<span class="y-marker-badge sos">SOS</span>`
+        : m.speed >= 14
+        ? `<span class="y-marker-badge speed">${m.speed} km/s</span>`
+        : hasBat
+        ? `<span class="y-marker-badge">%${m.battery}</span>`
+        : '';
+
+      const html = `
+        <div class="y-marker-wrap">
+          <div class="y-marker-ring ${selected ? 'is-selected' : ''} ${selfSos ? 'is-sos' : ''}">
+            <div class="y-marker-avatar" style="background:${isSelf(m) && state.ghostMode ? '#6B7280' : m.color}">
+              ${isSelf(m) && state.ghostMode ? '👻' : escapeHtml(m.short)}
+            </div>
+            ${badge}
+          </div>
+          <div class="y-marker-pin"></div>
+          <div class="y-marker-label">
+            <span style="width:6px;height:6px;border-radius:99px;background:${batColor};display:inline-block;"></span>
+            <span>${escapeHtml(m.name.split(' ')[0])}</span>
+          </div>
+        </div>`;
+      return L.divIcon({ className: '', html, iconSize: [60, 72], iconAnchor: [30, 56] });
+    }
+
+    function updateMemberMarker(m) {
+      if (!map) return;
+      if (memberMarkers[m.id]) {
+        memberMarkers[m.id].setLatLng([m.lat, m.lng]);
+        memberMarkers[m.id].setIcon(buildMemberIcon(m));
+      } else {
+        const mk = L.marker([m.lat, m.lng], { icon: buildMemberIcon(m), zIndexOffset: isSelf(m) ? 500 : 100 }).addTo(map);
+        mk.on('click', () => selectMember(m.id));
+        memberMarkers[m.id] = mk;
+      }
+    }
+
+    function syncMemberMarkers() {
+      const c = getCircle();
+      const validIds = new Set(c.members.map(m => m.id));
+      Object.keys(memberMarkers).forEach(id => {
+        if (!validIds.has(id)) { map.removeLayer(memberMarkers[id]); delete memberMarkers[id]; }
+      });
+      c.members.forEach(updateMemberMarker);
+    }
+
+    function fitAllMembers(animate = true) {
+      const coords = getCircle().members.map(m => [m.lat, m.lng]);
+      if (!coords.length) return;
+      if (coords.length === 1) {
+        map.flyTo(coords[0], 15, { duration: animate ? 0.6 : 0 });
+        return;
+      }
+      const isDesktop = window.innerWidth >= 768;
+      map.fitBounds(L.latLngBounds(coords), {
+        paddingTopLeft: isDesktop ? [420, 70] : [40, 75],
+        paddingBottomRight: isDesktop ? [60, 60] : [40, 310],
+        maxZoom: 15, animate
+      });
+    }
+
+    function selectMember(id) {
+      const m = getCircle().members.find(x => x.id === id);
+      if (!m) return;
+      state.selectedMemberId = id;
+      state.activeTab = 'konum';
+      updateNavTabs(); syncMemberMarkers(); renderTabContent();
+      map.flyTo([m.lat, m.lng], 15, { duration: 0.6 });
+    }
+
+    // =========================================================
+    // HEADER & NAV
+    // =========================================================
+    function applyTheme() {
+      document.body.classList.toggle('dark-mode', state.darkMode);
+      const ic = document.getElementById('theme-icon');
+      if (ic) ic.setAttribute('data-lucide', state.darkMode ? 'sun' : 'moon');
+      refreshIcons(document.getElementById('btn-theme-toggle'));
+    }
+
+    function updateHeader() {
+      const c = getCircle();
+      const syncTxt = fbReady ? 'Bulut' : 'Yerel';
+      document.getElementById('active-circle-subtitle').textContent = c.members.length
+        ? `${c.name} • ${c.members.length} üye • ${syncTxt}` : 'Kurulum bekleniyor';
+      updateCloudDot();
+      const unread = state.notifications.filter(n => n.unread).length;
+      const badge = document.getElementById('notif-badge');
+      badge.textContent = unread;
+      badge.classList.toggle('hidden', unread === 0);
+      document.getElementById('tab-chat-dot').classList.toggle('hidden', !state.unreadChat);
+    }
+
+    function updateNavTabs() {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-tab relative flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl ${
+          active ? 'bg-[#5B3DF5] text-white' : 'y-muted'
+        }`;
+      });
+    }
+
+    // =========================================================
+    // TABS
+    // =========================================================
+    function renderTabContent(skipChart = false) {
+      const el = document.getElementById('sheet-content');
+      const circle = getCircle();
+
+      if (state.activeTab === 'konum') {
+        if (state.selectedMemberId) {
+          const m = circle.members.find(x => x.id === state.selectedMemberId);
+          if (m) { el.innerHTML = renderMemberDetail(m); bindMemberDetail(m); refreshIcons(el); return; }
+        }
+        el.innerHTML = renderKonum(circle);
+        bindKonum();
+      } else if (state.activeTab === 'surus') {
+        el.innerHTML = renderSurus(circle);
+        bindSurus();
+        if (!skipChart) requestAnimationFrame(() => buildSpeedChart());
+      } else if (state.activeTab === 'guvenlik') {
+        el.innerHTML = renderGuvenlik();
+        bindGuvenlik();
+      } else if (state.activeTab === 'yerler') {
+        el.innerHTML = renderYerler(circle);
+        bindYerler(circle);
+      } else if (state.activeTab === 'sohbet') {
+        state.unreadChat = false; updateHeader();
+        el.innerHTML = renderSohbet(circle);
+        bindSohbet(circle);
+        const box = document.getElementById('chat-scroll-box');
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+      refreshIcons(el);
+    }
+
+    function renderKonum(circle) {
+      if (!circle.members.length) {
+        return `<div class="text-center py-8">
+          <div class="text-sm font-black mb-1">Henüz çevren yok</div>
+          <button id="btn-reopen-ob" class="mt-2 px-4 py-2 rounded-full bg-[#5B3DF5] text-white text-xs font-black">Kurulumu Başlat</button>
+        </div>`;
+      }
+      const self = circle.members.find(isSelf);
+      const cards = circle.members.map(m => {
+        const hasBat = m.battery !== null && m.battery !== undefined;
+        const batText = hasBat ? `${m.charging ? '⚡' : ''}%${m.battery}` : 'Pil N/A';
+        const batColor = !hasBat ? 'y-muted' : m.battery <= 25 ? 'text-red-500' : m.battery <= 50 ? 'text-amber-500' : 'text-emerald-600';
+        const dist = (!isSelf(m) && self) ? ` • ${formatDist(distanceMeters(self.lat, self.lng, m.lat, m.lng))}` : '';
+        const pill = m.speed >= 14
+          ? `<span class="px-2 py-0.5 rounded-full bg-[#5B3DF5] text-white text-[10px] font-extrabold">${m.speed} km/s</span>`
+          : `<span class="px-2 py-0.5 rounded-full y-card-alt text-[10px] font-bold y-muted">${escapeHtml(m.lastUpdated)}</span>`;
+
+        return `
+          <button data-member-id="${m.id}" class="member-card w-full text-left p-3 rounded-2xl y-card flex items-center gap-3">
+            <div class="w-11 h-11 rounded-full flex items-center justify-center text-white font-black text-sm shrink-0" style="background:${isSelf(m) && state.ghostMode ? '#6B7280' : m.color}">
+              ${isSelf(m) && state.ghostMode ? '👻' : escapeHtml(m.short)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-sm truncate">${escapeHtml(m.name)}</span>
+                ${pill}
+              </div>
+              <div class="text-xs font-bold text-[#7C3AED] truncate">${escapeHtml(m.placeLabel)}${dist}</div>
+              <div class="text-[11px] y-muted truncate">${escapeHtml(m.address)}</div>
+            </div>
+            <div class="shrink-0 text-right">
+              <span class="text-[11px] font-extrabold ${batColor}">${batText}</span>
+            </div>
+          </button>`;
+      }).join('');
+
+      return `
+        <div class="flex items-center justify-between mb-2.5">
+          <div>
+            <h2 class="text-sm font-black">${escapeHtml(circle.name)}</h2>
+            <p class="text-[11px] y-muted">${state.userProfile.gpsGranted ? 'Gerçek GPS aktif' : 'GPS için sağ üstteki GPS butonuna dokun'}</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="btn-checkin" class="px-2.5 py-1.5 rounded-full bg-[var(--y-primary-soft)] text-[#7C3AED] text-[11px] font-extrabold">Check-In</button>
+            <button id="btn-invite-inline" class="px-2.5 py-1.5 rounded-full bg-[#5B3DF5] text-white text-[11px] font-extrabold">Davet</button>
+          </div>
+        </div>
+        <div class="space-y-2">${cards}</div>
+        <div class="mt-3 p-3 rounded-2xl bg-[var(--y-primary-soft)] flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-bold y-muted uppercase">Aile Davet Kodu</div>
+            <div class="text-base font-mono font-black tracking-widest text-[#5B3DF5]">${escapeHtml(circle.inviteCode)}</div>
+          </div>
+          <button id="btn-copy-inline" class="px-3 py-1.5 rounded-xl bg-[#5B3DF5] text-white text-xs font-extrabold">Kopyala</button>
+        </div>`;
+    }
+
+    function bindKonum() {
+      const ob = document.getElementById('btn-reopen-ob');
+      if (ob) { ob.addEventListener('click', () => openOnboarding(1)); return; }
+      document.querySelectorAll('.member-card').forEach(b => b.addEventListener('click', () => selectMember(b.dataset.memberId)));
+      document.getElementById('btn-checkin').addEventListener('click', sendCheckIn);
+      document.getElementById('btn-invite-inline').addEventListener('click', openInviteModal);
+      document.getElementById('btn-copy-inline').addEventListener('click', () => {
+        copyText(getCircle().inviteCode); showToast('Aile kodu kopyalandı!');
+      });
+    }
+
+    function renderMemberDetail(m) {
+      return `
+        <button id="btn-back" class="mb-2.5 inline-flex items-center gap-1 text-xs font-extrabold text-[#7C3AED]">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Geri
+        </button>
+        <div class="p-3.5 rounded-2xl y-card-alt flex items-center gap-3 mb-3">
+          <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-black text-base shrink-0" style="background:${m.color}">${escapeHtml(m.short)}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-black truncate">${escapeHtml(m.name)}</div>
+            <div class="text-xs font-bold text-[#7C3AED]">${escapeHtml(m.placeLabel)} • ${m.speed || 0} km/s</div>
+            <div class="text-[11px] y-muted truncate">${escapeHtml(m.address)}</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-2xl y-card text-[11px] flex items-center justify-between mb-2">
+          <span class="y-muted font-semibold">Gerçek GPS</span>
+          <span class="font-mono font-bold">${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</span>
+        </div>
+        <div class="p-3 rounded-2xl y-card text-[11px] flex items-center justify-between">
+          <span class="y-muted font-semibold">Pil Durumu</span>
+          <span class="font-extrabold">${m.battery !== null && m.battery !== undefined ? `%${m.battery} ${m.charging ? '(Şarjda)' : ''}` : 'Bu tarayıcı pil bilgisini paylaşmıyor'}</span>
+        </div>`;
+    }
+
+    function bindMemberDetail() {
+      document.getElementById('btn-back').addEventListener('click', () => {
+        state.selectedMemberId = null; syncMemberMarkers(); renderTabContent(); fitAllMembers(true);
+      });
+    }
+
+    function renderSurus(circle) {
+      const avg = circle.members.length ? Math.round(circle.members.reduce((a, b) => a + (b.safetyScore || 100), 0) / circle.members.length) : 100;
+      return `
+        <div class="p-4 rounded-2xl bg-[#1D1645] text-white mb-3 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-bold text-violet-200 uppercase">Sürüş Güvenliği</div>
+            <div class="text-3xl font-black">${avg}<span class="text-sm text-violet-200">/100</span></div>
+            <div class="text-[11px] text-emerald-300 font-semibold">Anlık hız: ${state.userProfile.speedKmh || 0} km/s</div>
+          </div>
+          <i data-lucide="gauge" class="w-10 h-10 text-emerald-400"></i>
+        </div>
+        <div class="p-3 rounded-2xl y-card mb-3">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold">Hız Uyarı Eşiği</span>
+            <span id="lbl-speed-limit" class="text-xs font-black text-[#7C3AED]">${state.speedLimit} km/s</span>
+          </div>
+          <input id="inp-speed-limit" type="range" min="70" max="150" step="5" value="${state.speedLimit}" class="w-full accent-[#5B3DF5]" />
+        </div>
+        <div class="p-3 rounded-2xl y-card">
+          <div class="text-xs font-extrabold mb-2">Canlı GPS Hız Geçmişi (km/s)</div>
+          ${state.speedSamples.length
+            ? `<div class="relative h-36 w-full"><canvas id="speedChart"></canvas></div>`
+            : `<div class="text-center text-xs y-muted py-6">Henüz GPS hareket verisi yok. Hareket ettikçe gerçek hızların burada çizilir.</div>`}
+        </div>`;
+    }
+
+    function bindSurus() {
+      const inp = document.getElementById('inp-speed-limit');
+      inp.addEventListener('input', () => {
+        state.speedLimit = parseInt(inp.value, 10);
+        document.getElementById('lbl-speed-limit').textContent = `${state.speedLimit} km/s`;
+        saveState();
+      });
+    }
+
+    function buildSpeedChart() {
+      const canvas = document.getElementById('speedChart');
+      if (!canvas || !state.speedSamples.length) return;
+      if (speedChart) speedChart.destroy();
+      const color = state.darkMode ? '#ABA5C9' : '#65607E';
+      speedChart = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: state.speedSamples.map(s => s.t),
+          datasets: [{
+            data: state.speedSamples.map(s => s.v),
+            borderColor: '#5B3DF5', backgroundColor: 'rgba(91,61,245,0.14)',
+            borderWidth: 2, fill: true, tension: 0.35, pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          animation: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { color, font: { size: 10 } } },
+            x: { ticks: { color, font: { size: 9 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderGuvenlik() {
+      const contacts = state.emergencyContacts.map(ec => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl y-card-alt">
+          <div>
+            <div class="text-xs font-extrabold">${escapeHtml(ec.name)}</div>
+            <div class="text-[11px] y-muted font-mono">${escapeHtml(ec.phone)}</div>
+          </div>
+          <button data-del-ec="${ec.id}" class="text-red-500 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>`).join('');
+
+      return `
+        <div class="text-center p-4 rounded-3xl y-card-alt mb-3">
+          <button id="btn-sos" class="mx-auto w-24 h-24 rounded-full text-white shadow-xl flex flex-col items-center justify-center ${state.sosActive ? 'bg-red-700 animate-pulse' : 'bg-red-600'}">
+            <i data-lucide="shield-alert" class="w-8 h-8"></i>
+            <span class="text-base font-black">${state.sosActive ? 'İPTAL' : 'SOS'}</span>
+          </button>
+          <p class="text-[11px] y-muted mt-2">5 sn geri sayımla aileye canlı koordinatlı SOS gönderir.</p>
+        </div>
+        <div class="flex items-center justify-between p-3 rounded-2xl y-card mb-2">
+          <div><div class="text-xs font-extrabold">Hayalet Modu</div><div class="text-[11px] y-muted">Konum paylaşımını gizle</div></div>
+          <button id="btn-ghost" class="w-12 h-6 rounded-full p-0.5 ${state.ghostMode ? 'bg-[#5B3DF5]' : 'bg-gray-300'}">
+            <span class="block w-5 h-5 rounded-full bg-white transition-transform ${state.ghostMode ? 'translate-x-6' : 'translate-x-0'}"></span>
+          </button>
+        </div>
+        <div class="p-3 rounded-2xl y-card">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold">Acil Durum Kişileri</span>
+            <button id="btn-add-ec" class="text-[11px] font-extrabold text-[#7C3AED]">+ Ekle</button>
+          </div>
+          <div class="space-y-1.5">${contacts || '<div class="text-xs y-muted">Henüz eklenmedi.</div>'}</div>
+        </div>`;
+    }
+
+    function bindGuvenlik() {
+      document.getElementById('btn-sos').addEventListener('click', () => state.sosActive ? cancelSos() : openSosModal());
+      document.getElementById('btn-ghost').addEventListener('click', () => {
+        state.ghostMode = !state.ghostMode; saveState(); syncMemberMarkers(); renderTabContent();
+      });
+      document.getElementById('btn-add-ec').addEventListener('click', () => {
+        showModal('Acil Durum Kişisi', `
+          <form id="form-ec" class="space-y-3">
+            <input id="inp-ec-name" required placeholder="Ad Soyad" class="w-full px-3 py-2.5 rounded-xl y-card-alt text-sm" />
+            <input id="inp-ec-phone" required placeholder="Telefon (05xx...)" class="w-full px-3 py-2.5 rounded-xl y-card-alt text-sm" />
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#5B3DF5] text-white text-xs font-black">Kaydet</button>
+          </form>`);
+        document.getElementById('form-ec').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.emergencyContacts.push({ id: 'ec-' + Date.now(), name: document.getElementById('inp-ec-name').value.trim(), phone: document.getElementById('inp-ec-phone').value.trim() });
+          saveState(); closeModal(); renderTabContent();
+        });
+      });
+      document.querySelectorAll('[data-del-ec]').forEach(b => b.addEventListener('click', () => {
+        state.emergencyContacts = state.emergencyContacts.filter(x => x.id !== b.dataset.delEc);
+        saveState(); renderTabContent();
+      }));
+    }
+
+    function renderYerler(circle) {
+      const items = circle.places.map(pl => `
+        <div class="p-3 rounded-2xl y-card">
+          <div class="flex items-center justify-between gap-2">
+            <button data-focus-pl="${pl.id}" class="text-left min-w-0 flex-1">
+              <div class="text-xs font-extrabold truncate">${escapeHtml(pl.name)}</div>
+              <div class="text-[11px] y-muted">Yarıçap: <span id="rad-lbl-${pl.id}">${pl.radius}</span> m</div>
+            </button>
+            <button data-del-pl="${pl.id}" class="text-red-500 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+          <div class="mt-2 pt-2 border-t border-[var(--y-border)] flex items-center justify-between gap-2 text-[11px]">
+            <label class="flex items-center gap-1 y-muted"><input type="checkbox" data-arr="${pl.id}" ${pl.notifyArrive ? 'checked' : ''} class="accent-[#5B3DF5]" />Varış</label>
+            <label class="flex items-center gap-1 y-muted"><input type="checkbox" data-lve="${pl.id}" ${pl.notifyLeave ? 'checked' : ''} class="accent-[#5B3DF5]" />Ayrılış</label>
+            <input type="range" data-rad="${pl.id}" min="100" max="1000" step="50" value="${pl.radius}" class="w-24 accent-[#5B3DF5]" />
+          </div>
+        </div>`).join('');
+
+      return `
+        <div class="flex items-center justify-between mb-2.5">
+          <div><h2 class="text-sm font-black">Kayıtlı Yerler</h2><p class="text-[11px] y-muted">Geofence giriş/çıkış takibi</p></div>
+          <button id="btn-add-place" class="px-3 py-1.5 rounded-full bg-[#5B3DF5] text-white text-xs font-extrabold">+ Ekle</button>
+        </div>
+        <div class="space-y-2">${items || '<div class="p-4 rounded-2xl y-card-alt text-center text-xs y-muted">Henüz kayıtlı yer yok.</div>'}</div>`;
+    }
+
+    function bindYerler(circle) {
+      document.getElementById('btn-add-place').addEventListener('click', () => {
+        pickPlaceMode = true;
+        document.body.classList.add('pick-cursor');
+        document.getElementById('pick-banner').classList.remove('hidden');
+        if (window.innerWidth < 768) setMobileSheet('collapsed');
+      });
+      document.querySelectorAll('[data-focus-pl]').forEach(b => b.addEventListener('click', () => {
+        const pl = circle.places.find(p => p.id === b.dataset.focusPl);
+        if (pl) map.flyTo([pl.lat, pl.lng], 15, { duration: 0.6 });
+      }));
+      document.querySelectorAll('[data-del-pl]').forEach(b => b.addEventListener('click', () => {
+        circle.places = circle.places.filter(p => p.id !== b.dataset.delPl);
+        syncPlaceLayers(); saveState(); pushPlacesToCloud(); renderTabContent();
+      }));
+      document.querySelectorAll('[data-arr]').forEach(c => c.addEventListener('change', () => {
+        const pl = circle.places.find(p => p.id === c.dataset.arr); if (pl) { pl.notifyArrive = c.checked; saveState(); pushPlacesToCloud(); }
+      }));
+      document.querySelectorAll('[data-lve]').forEach(c => c.addEventListener('change', () => {
+        const pl = circle.places.find(p => p.id === c.dataset.lve); if (pl) { pl.notifyLeave = c.checked; saveState(); pushPlacesToCloud(); }
+      }));
+      // Smooth in-place radius update (no lag!)
+      document.querySelectorAll('[data-rad]').forEach(r => r.addEventListener('input', () => {
+        const pl = circle.places.find(p => p.id === r.dataset.rad);
+        if (!pl) return;
+        pl.radius = parseInt(r.value, 10);
+        const lbl = document.getElementById(`rad-lbl-${pl.id}`);
+        if (lbl) lbl.textContent = pl.radius;
+        if (placeCircles[pl.id]) placeCircles[pl.id].setRadius(pl.radius);
+        saveState();
+      }));
+      document.querySelectorAll('[data-rad]').forEach(r => r.addEventListener('change', pushPlacesToCloud));
+    }
+
+    function renderSohbet(circle) {
+      const msgs = circle.messages.map(m => `
+        <div class="flex flex-col ${m.mine ? 'items-end' : 'items-start'}">
+          <span class="text-[10px] font-bold y-muted mb-0.5">${escapeHtml(m.sender)} • ${escapeHtml(m.time)}</span>
+          <div class="max-w-[85%] px-3.5 py-2 rounded-2xl text-xs font-medium ${m.mine ? 'bg-[#5B3DF5] text-white' : 'y-card-alt'}">${escapeHtml(m.text)}</div>
+        </div>`).join('');
+
+      return `
+        <div class="flex flex-col h-full min-h-[240px]">
+          <div id="chat-scroll-box" class="flex-1 overflow-y-auto y-scroll space-y-2 pr-1 pb-2 max-h-[38vh] md:max-h-[calc(100vh-260px)]">
+            ${msgs || '<div class="text-center text-xs y-muted py-10">Aile sohbeti boş.</div>'}
+          </div>
+          <div class="pt-2 border-t border-[var(--y-border)]">
+            <div class="flex gap-1.5 mb-2 overflow-x-auto pb-1">
+              <button data-q="Eve ulaştım 🏠" class="q-msg shrink-0 px-2.5 py-1 rounded-full bg-[var(--y-primary-soft)] text-[#7C3AED] text-[11px] font-bold">Eve ulaştım 🏠</button>
+              <button data-q="Yoldayım 🚗" class="q-msg shrink-0 px-2.5 py-1 rounded-full bg-[var(--y-primary-soft)] text-[#7C3AED] text-[11px] font-bold">Yoldayım 🚗</button>
+              <button data-q="Güvendeyim ✅" class="q-msg shrink-0 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 text-[11px] font-bold">Güvendeyim ✅</button>
+            </div>
+            <form id="form-chat-tab" class="flex items-center gap-2">
+              <input id="inp-chat-tab" placeholder="Mesaj yaz..." class="flex-1 px-3.5 py-2.5 rounded-full y-card-alt text-xs focus:outline-none focus:ring-2 focus:ring-[#5B3DF5]" />
+              <button type="submit" class="w-10 h-10 rounded-full bg-[#5B3DF5] text-white flex items-center justify-center shrink-0"><i data-lucide="send" class="w-4 h-4"></i></button>
+            </form>
+          </div>
+        </div>`;
+    }
+
+    function bindSohbet(circle) {
+      const send = (txt) => {
+        if (!txt.trim()) return;
+        const msg = {
+          id: 'm-' + Date.now(), sender: state.userProfile.name || 'Sen',
+          senderId: getSelfId(), color: state.userProfile.color,
+          text: txt.trim(), time: nowTime(), mine: true
+        };
+        circle.messages.push(msg);
+        pushMessageToCloud(msg);
+        saveState();
+        renderTabContent(true);
+      };
+      document.querySelectorAll('.q-msg').forEach(b => b.addEventListener('click', () => send(b.dataset.q)));
+      document.getElementById('form-chat-tab').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const i = document.getElementById('inp-chat-tab');
+        send(i.value); i.value = '';
+      });
+    }
+
+    // =========================================================
+    // ONBOARDING (Creates or Joins real Firestore Circle!)
+    // =========================================================
+    function makeSelfMember() {
+      const nm = state.userProfile.name || 'Ben';
+      return {
+        id: getSelfId(),
+        name: `${nm} (Sen)`,
+        short: nm.trim().slice(0, 2).toUpperCase(),
+        role: state.userProfile.role || 'Yönetici',
+        color: state.userProfile.color || '#5B3DF5',
+        lat: state.userProfile.lat,
+        lng: state.userProfile.lng,
+        accuracy: state.userProfile.accuracy,
+        speed: state.userProfile.speedKmh || 0,
+        battery: state.userProfile.battery,
+        charging: state.userProfile.charging,
+        placeLabel: state.userProfile.gpsGranted ? 'Canlı GPS' : 'GPS Bekleniyor',
+        address: state.userProfile.gpsGranted ? `${state.userProfile.lat.toFixed(4)}, ${state.userProfile.lng.toFixed(4)}` : 'Sağ üstteki GPS butonuna dokun',
+        status: 'stationary',
+        lastUpdated: 'Şimdi',
+        safetyScore: 100
+      };
+    }
+
+    function openOnboarding(step = 1) {
+      document.getElementById('onboarding-overlay').classList.remove('hidden');
+      renderObStep(step);
+    }
+
+    function renderObStep(step) {
+      document.getElementById('ob-step-dots').innerHTML = [1, 2, 3, 4].map(i =>
+        `<span class="h-1.5 rounded-full ${i === step ? 'w-5 bg-white' : i < step ? 'w-2 bg-emerald-400' : 'w-2 bg-white/30'}"></span>`
+      ).join('');
+      const b = document.getElementById('ob-body');
+
+      if (step === 1) {
+        const colors = ['#5B3DF5', '#EC4899', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444'];
+        b.innerHTML = `
+          <h1 class="text-xl font-black mb-1">Hoş geldin 👋</h1>
+          <p class="text-xs text-violet-200 mb-4">Gerçek profilini oluştur.</p>
+          <form id="ob-f1" class="space-y-3.5">
+            <input id="ob-name" required value="${escapeHtml(obDraft.name)}" placeholder="Adın (Örn: Yiğit)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/25 text-white placeholder-white/50 text-sm font-semibold" />
+            <div class="flex gap-2">
+              ${colors.map(c => `<button type="button" data-c="${c}" class="w-9 h-9 rounded-full ${obDraft.color === c ? 'ring-2 ring-white scale-110' : 'opacity-70'}" style="background:${c}"></button>`).join('')}
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-white text-[#5B3DF5] text-sm font-black">Devam Et →</button>
+          </form>`;
+        b.querySelectorAll('[data-c]').forEach(btn => btn.addEventListener('click', () => {
+          obDraft.color = btn.dataset.c; obDraft.name = document.getElementById('ob-name').value; renderObStep(1);
+        }));
+        document.getElementById('ob-f1').addEventListener('submit', (e) => {
+          e.preventDefault(); obDraft.name = document.getElementById('ob-name').value.trim(); if (obDraft.name) renderObStep(2);
+        });
+      } else if (step === 2) {
+        b.innerHTML = `
+          <h1 class="text-xl font-black mb-1">Aile Çevresi</h1>
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-white/10 mb-3">
+            <button id="ob-cr" class="py-2 rounded-xl text-xs font-extrabold ${obDraft.mode === 'create' ? 'bg-white text-[#5B3DF5]' : ''}">Yeni Oluştur</button>
+            <button id="ob-jn" class="py-2 rounded-xl text-xs font-extrabold ${obDraft.mode === 'join' ? 'bg-white text-[#5B3DF5]' : ''}">Kod ile Katıl</button>
+          </div>
+          <form id="ob-f2" class="space-y-3">
+            ${obDraft.mode === 'create'
+              ? `<input id="ob-cname" required value="${escapeHtml(obDraft.circleName)}" placeholder="Örn: Yılmaz Ailesi" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/25 text-white placeholder-white/50 text-sm" />`
+              : `<input id="ob-jcode" required value="${escapeHtml(obDraft.joinCode)}" placeholder="Aile Kodu (Örn: YLM-482)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/25 text-white text-center font-mono uppercase tracking-widest" />`}
+            <div class="flex gap-2">
+              <button type="button" id="ob-bk2" class="px-4 py-3 rounded-2xl bg-white/15 text-xs font-bold">Geri</button>
+              <button type="submit" class="flex-1 py-3 rounded-2xl bg-white text-[#5B3DF5] text-sm font-black">Devam →</button>
+            </div>
+          </form>`;
+        document.getElementById('ob-cr').addEventListener('click', () => { obDraft.mode = 'create'; renderObStep(2); });
+        document.getElementById('ob-jn').addEventListener('click', () => { obDraft.mode = 'join'; renderObStep(2); });
+        document.getElementById('ob-bk2').addEventListener('click', () => renderObStep(1));
+        document.getElementById('ob-f2').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (obDraft.mode === 'create') {
+            obDraft.circleName = document.getElementById('ob-cname').value.trim();
+            const pref = obDraft.circleName.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3).padEnd(3, 'Y');
+            obDraft.generatedCode = `${pref}-${Math.floor(100 + Math.random() * 899)}`;
+          } else {
+            const code = document.getElementById('ob-jcode').value.trim().toUpperCase();
+            obDraft.generatedCode = code;
+            const found = await fetchCircleFromCloud(code);
+            obDraft.circleName = found ? found.name : 'Aile Çevresi';
+          }
+          renderObStep(3);
+        });
+      } else if (step === 3) {
+        b.innerHTML = `
+          <h1 class="text-xl font-black mb-1">Gerçek GPS İzni</h1>
+          <p class="text-xs text-violet-200 mb-4">Konumunu haritada anlık görmek için izin ver.</p>
+          <button id="ob-gps" class="w-full py-3.5 rounded-2xl bg-emerald-500 text-white text-sm font-black mb-2">GPS'i Başlat</button>
+          <button id="ob-skip" class="w-full py-2.5 rounded-2xl bg-white/15 text-xs font-bold">Atla →</button>`;
+        document.getElementById('ob-gps').addEventListener('click', () => { startLiveGps(true); renderObStep(4); });
+        document.getElementById('ob-skip').addEventListener('click', () => renderObStep(4));
+      } else {
+        b.innerHTML = `
+          <div class="text-center">
+            <div class="text-xs font-bold text-emerald-300 mb-1">HAZIR ✓</div>
+            <h1 class="text-xl font-black mb-3">${escapeHtml(obDraft.circleName)}</h1>
+            <div class="py-4 rounded-2xl bg-white/10 border-2 border-dashed border-white/50 text-3xl font-mono font-black tracking-widest mb-3">${escapeHtml(obDraft.generatedCode)}</div>
+            <button id="ob-copy" class="w-full py-2.5 rounded-2xl bg-white/20 text-xs font-extrabold mb-2">Kodu Kopyala</button>
+            <button id="ob-done" class="w-full py-3.5 rounded-2xl bg-white text-[#5B3DF5] text-sm font-black">Haritaya Geç →</button>
+          </div>`;
+        document.getElementById('ob-copy').addEventListener('click', () => { copyText(obDraft.generatedCode); showToast('Kopyalandı!'); });
+        document.getElementById('ob-done').addEventListener('click', () => {
+          state.userProfile.name = obDraft.name;
+          state.userProfile.color = obDraft.color;
+          const cid = 'c-' + Date.now();
+          state.circles = [{
+            id: cid, name: obDraft.circleName, inviteCode: obDraft.generatedCode,
+            members: [makeSelfMember()], places: [], messages: [], trips: []
+          }];
+          state.activeCircleId = cid;
+          state.onboarded = true;
+          saveState();
+          document.getElementById('onboarding-overlay').classList.add('hidden');
+          if (fbReady) { subscribeToActiveCircle(); pushSelfToCloud(); }
+          updateHeader(); updateNavTabs(); syncAllMapLayers(); renderTabContent();
+          map.flyTo([state.userProfile.lat, state.userProfile.lng], 15);
+        });
+      }
+      refreshIcons(b);
+    }
+
+    // =========================================================
+    // MODALS, SOS, PICK PLACE & HELPERS
+    // =========================================================
+    function showModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      refreshIcons(document.getElementById('modal-body'));
+    }
+    function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
+
+    function openInviteModal() {
+      const c = getCircle();
+      showModal('Aile Davet Kodu', `
+        <div class="text-center">
+          <div class="py-4 rounded-2xl bg-[var(--y-primary-soft)] text-3xl font-mono font-black tracking-widest text-[#5B3DF5] mb-3">${escapeHtml(c.inviteCode)}</div>
+          <button id="btn-copy-m" class="w-full py-2.5 rounded-xl bg-[#5B3DF5] text-white text-xs font-black">Kodu Kopyala</button>
+        </div>`);
+      document.getElementById('btn-copy-m').addEventListener('click', () => { copyText(c.inviteCode); showToast('Kopyalandı!'); });
+    }
+
+    function openSettingsModal() {
+      showModal('Ayarlar', `
+        <div class="space-y-2.5">
+          <div class="p-3 rounded-2xl y-card-alt text-xs">
+            <div class="font-extrabold">Bulut Durumu: ${fbReady ? '<span class="text-emerald-600">Bağlı (yigit360-f33a7)</span>' : '<span class="text-amber-500">Yerel</span>'}</div>
+            <div class="text-[11px] y-muted mt-0.5">Gerçek GPS: ${state.userProfile.gpsGranted ? 'Aktif' : 'Kapalı'} • Pil: ${state.userProfile.battery !== null ? '%' + state.userProfile.battery : 'Desteklenmiyor'}</div>
+          </div>
+          <button id="btn-set-reset" class="w-full py-2.5 rounded-xl border border-red-400/50 text-red-500 text-xs font-extrabold">İlk Kuruluma Dön (Çıkış)</button>
+        </div>`);
+      document.getElementById('btn-set-reset').addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        closeModal(); openOnboarding(1);
+      });
+    }
+
+    function openSosModal() {
+      let left = 5;
+      showModal('SOS Acil Yardım', `
+        <div class="text-center">
+          <div id="sos-num" class="mx-auto w-20 h-20 rounded-full bg-red-100 text-red-600 text-4xl font-black flex items-center justify-center mb-3">${left}</div>
+          <div class="flex gap-2">
+            <button id="sos-no" class="flex-1 py-2.5 rounded-xl y-card-alt text-xs font-bold">Vazgeç</button>
+            <button id="sos-now" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-xs font-black">Hemen Gönder</button>
+          </div>
+        </div>`);
+      if (sosTimerId) clearInterval(sosTimerId);
+      sosTimerId = setInterval(() => {
+        left--;
+        const el = document.getElementById('sos-num');
+        if (el) el.textContent = Math.max(0, left);
+        if (left <= 0) activateSos();
+      }, 1000);
+      document.getElementById('sos-no').addEventListener('click', () => { clearInterval(sosTimerId); sosTimerId = null; closeModal(); });
+      document.getElementById('sos-now').addEventListener('click', activateSos);
+    }
+
+    function activateSos() {
+      if (sosTimerId) { clearInterval(sosTimerId); sosTimerId = null; }
+      state.sosActive = true; closeModal();
+      document.getElementById('sos-banner').classList.remove('hidden');
+      if (fbReady && fbDb) {
+        const c = getCircle();
+        fbDb.collection('circles').doc(c.inviteCode.toUpperCase()).set({
+          sosActive: true, sosBy: state.userProfile.name, sosById: getSelfId(), updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      }
+      syncMemberMarkers(); renderTabContent();
+    }
+
+    function cancelSos() {
+      state.sosActive = false;
+      document.getElementById('sos-banner').classList.add('hidden');
+      if (fbReady && fbDb) {
+        const c = getCircle();
+        fbDb.collection('circles').doc(c.inviteCode.toUpperCase()).set({ sosActive: false, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+      }
+      syncMemberMarkers(); renderTabContent();
+    }
+
+    function handleMapPick(lat, lng) {
+      pickPlaceMode = false;
+      document.body.classList.remove('pick-cursor');
+      document.getElementById('pick-banner').classList.add('hidden');
+      showModal('Yeni Yer', `
+        <form id="form-pl" class="space-y-3">
+          <input id="inp-pl-name" required placeholder="Örn: Ev, Okul, İş" class="w-full px-3 py-2.5 rounded-xl y-card-alt text-sm" />
+          <label class="block text-xs font-bold">Yarıçap: <span id="lbl-r">250</span> m</label>
+          <input id="inp-pl-r" type="range" min="100" max="1000" step="50" value="250" class="w-full accent-[#5B3DF5]" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#5B3DF5] text-white text-xs font-black">Kaydet</button>
+        </form>`);
+      const ri = document.getElementById('inp-pl-r');
+      ri.addEventListener('input', () => document.getElementById('lbl-r').textContent = ri.value);
+      document.getElementById('form-pl').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('inp-pl-name').value.trim();
+        if (!name) return;
+        getCircle().places.push({ id: 'pl-' + Date.now(), name, lat, lng, radius: parseInt(ri.value, 10), color: '#5B3DF5', notifyArrive: true, notifyLeave: true });
+        syncPlaceLayers(); saveState(); pushPlacesToCloud(); closeModal(); renderTabContent();
+      });
+    }
+
+    function sendCheckIn() {
+      const msg = { id: 'ci-' + Date.now(), sender: state.userProfile.name || 'Sen', senderId: getSelfId(), color: state.userProfile.color, text: '📍 Check-In: Güvendeyim! ✅', time: nowTime(), mine: true };
+      getCircle().messages.push(msg); pushMessageToCloud(msg); saveState(); showToast('Check-In gönderildi!');
+    }
+
+    function pushNotif(icon, color, title, desc) {
+      state.notifications.unshift({ id: 'n-' + Date.now(), icon, color, title, desc, time: nowTime(), unread: true });
+      updateHeader();
+    }
+
+    function setMobileSheet(mode) {
+      const sh = document.getElementById('main-sheet');
+      sh.classList.remove('sheet-collapsed', 'sheet-half', 'sheet-expanded');
+      state.mobileSheetSize = mode; sh.classList.add(`sheet-${mode}`);
+      setTimeout(() => map.invalidateSize(), 240);
+    }
+
+    function copyText(t) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(() => fbCopy(t));
+      else fbCopy(t);
+    }
+    function fbCopy(t) {
+      const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0';
+      document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(a);
+    }
+
+    function showToast(msg) {
+      const w = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = 'bg-[#140F2D] text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg';
+      el.textContent = msg; w.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function nowTime() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     }
 
     // =========================================================
@@ -1977,60 +1599,65 @@
     document.addEventListener('DOMContentLoaded', () => {
       applyTheme();
       initMap();
+      initBattery();
+      initFirebase(getSavedFirebaseCfg());
       updateHeader();
       updateNavTabs();
       renderTabContent();
-      const savedFb = getSavedFirebaseCfg();
-      if (savedFb) initFirebase(savedFb);
+      refreshIcons();
+
       if (!state.onboarded || !state.circles.length) {
         openOnboarding(1);
+      } else if (state.userProfile.gpsGranted) {
+        startLiveGps(false);
       }
 
       document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => {
         state.activeTab = b.dataset.tab; state.selectedMemberId = null;
-        updateNavTabs(); renderMapOverlays(); renderTabContent();
-        if (window.innerWidth < 768 && state.mobileSheetSize === 'collapsed') setMobileSheet('half');
+        updateNavTabs(); syncMemberMarkers(); renderTabContent();
       }));
-
       document.getElementById('sheet-handle').addEventListener('click', () => {
-        const next = { collapsed: 'half', half: 'expanded', expanded: 'collapsed' }[state.mobileSheetSize] || 'half';
-        setMobileSheet(next);
+        setMobileSheet({ collapsed: 'half', half: 'expanded', expanded: 'collapsed' }[state.mobileSheetSize] || 'half');
       });
-
-      document.getElementById('btn-circle-switcher').addEventListener('click', (e) => { e.stopPropagation(); openCircleDropdown(); });
-      document.getElementById('btn-new-circle').addEventListener('click', () => { document.getElementById('circle-dropdown').classList.add('hidden'); openNewCircleModal(); });
-      document.getElementById('btn-join-circle').addEventListener('click', () => { document.getElementById('circle-dropdown').classList.add('hidden'); openJoinCircleModal(); });
-      document.getElementById('btn-invite-drop').addEventListener('click', () => { document.getElementById('circle-dropdown').classList.add('hidden'); openInviteModal(); });
-      document.getElementById('btn-invite-top').addEventListener('click', openInviteModal);
+      document.getElementById('btn-real-gps').addEventListener('click', () => startLiveGps(true));
       document.getElementById('btn-theme-toggle').addEventListener('click', () => {
         state.darkMode = !state.darkMode; applyTheme(); saveState(); if (state.activeTab === 'surus') buildSpeedChart();
       });
-      document.getElementById('btn-real-gps').addEventListener('click', requestRealGps);
-      document.getElementById('btn-notif').addEventListener('click', openNotifDrawer);
-      document.getElementById('btn-close-drawer').addEventListener('click', closeNotifDrawer);
-      document.getElementById('drawer-backdrop').addEventListener('click', closeNotifDrawer);
-      document.getElementById('btn-clear-notifs').addEventListener('click', () => { state.notifications = []; saveState(); openNotifDrawer(); });
       document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-notif').addEventListener('click', () => {
+        state.notifications.forEach(n => n.unread = false); updateHeader();
+        document.getElementById('drawer-backdrop').classList.remove('hidden');
+        document.getElementById('notif-drawer').classList.remove('hidden');
+        document.getElementById('notif-body').innerHTML = state.notifications.length
+          ? state.notifications.map(n => `<div class="p-3 rounded-2xl y-card-alt"><div class="text-xs font-extrabold">${escapeHtml(n.title)}</div><div class="text-[11px] y-muted">${escapeHtml(n.desc)} • ${escapeHtml(n.time)}</div></div>`).join('')
+          : '<div class="text-center text-xs y-muted py-10">Bildirim yok</div>';
+      });
+      document.getElementById('btn-close-drawer').addEventListener('click', () => {
+        document.getElementById('drawer-backdrop').classList.add('hidden');
+        document.getElementById('notif-drawer').classList.add('hidden');
+      });
+      document.getElementById('drawer-backdrop').addEventListener('click', () => {
+        document.getElementById('drawer-backdrop').classList.add('hidden');
+        document.getElementById('notif-drawer').classList.add('hidden');
+      });
+      document.getElementById('btn-clear-notifs').addEventListener('click', () => { state.notifications = []; saveState(); document.getElementById('notif-body').innerHTML = '<div class="text-center text-xs y-muted py-10">Bildirim yok</div>'; });
       document.getElementById('btn-close-modal').addEventListener('click', closeModal);
       document.getElementById('modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') closeModal(); });
-
       document.getElementById('btn-layer').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('layer-popover').classList.toggle('hidden'); });
       document.querySelectorAll('.layer-opt').forEach(b => b.addEventListener('click', () => switchMapLayer(b.dataset.layer)));
       document.getElementById('btn-fit').addEventListener('click', () => fitAllMembers(true));
-      document.getElementById('btn-locate-me').addEventListener('click', () => {
-        const self = getCircle().members.find(isSelf);
-        if (self) map.flyTo([self.lat, self.lng], 15, { duration: 0.65 });
-      });
-      document.getElementById('btn-sim').addEventListener('click', toggleSimulation);
+      document.getElementById('btn-locate-me').addEventListener('click', () => map.flyTo([state.userProfile.lat, state.userProfile.lng], 15));
       document.getElementById('btn-zoom-in').addEventListener('click', () => map.zoomIn());
       document.getElementById('btn-zoom-out').addEventListener('click', () => map.zoomOut());
       document.getElementById('btn-cancel-sos-banner').addEventListener('click', cancelSos);
       document.getElementById('btn-cancel-pick').addEventListener('click', () => {
         pickPlaceMode = false; document.body.classList.remove('pick-cursor'); document.getElementById('pick-banner').classList.add('hidden');
       });
-
+      document.getElementById('btn-circle-switcher').addEventListener('click', openInviteModal);
+      document.getElementById('btn-new-circle').addEventListener('click', () => openOnboarding(2));
+      document.getElementById('btn-join-circle').addEventListener('click', () => { obDraft.mode = 'join'; openOnboarding(2); });
+      document.getElementById('btn-invite-drop').addEventListener('click', openInviteModal);
       document.addEventListener('click', (e) => {
-        if (!e.target.closest('#circle-dropdown') && !e.target.closest('#btn-circle-switcher')) document.getElementById('circle-dropdown').classList.add('hidden');
         if (!e.target.closest('#layer-popover') && !e.target.closest('#btn-layer')) document.getElementById('layer-popover').classList.add('hidden');
       });
       window.addEventListener('resize', () => map.invalidateSize());
