@@ -6,50 +6,80 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-android:
+  build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Repo indir
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Node.js kur
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
 
-      - name: Java 17 kur
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: 17
 
-      - name: Web dosyalarini hazirla
+      - name: Prepare web assets
         run: |
           mkdir -p www
           cp index.html www/
-          cp manifest.json www/ || true
-          cp icon.png www/ || true
+          [ -f manifest.json ] && cp manifest.json www/ || true
+          [ -f icon.png ] && cp icon.png www/ || true
 
-      - name: Capacitor ve Android projesini olustur
+      - name: Install Capacitor & add Android
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap add android
           npx cap sync android
 
-      - name: Android Konum Izinlerini Ekle
+      - name: Configure AndroidManifest (permissions + App Link)
         run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>|' "$MANIFEST"
+          python3 - << 'EOF'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              xml = f.read()
 
-      - name: Android Debug APK derle
-        working-directory: android
+          perms = [
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+          ]
+          for p in perms:
+              if p not in xml:
+                  xml = xml.replace("<application", p + "\n    <application", 1)
+
+          intent_block = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data
+                          android:scheme="https"
+                          android:host="izephyne.github.io"
+                          android:pathPrefix="/yigitt360" />
+                  </intent-filter>"""
+
+          if 'android:host="izephyne.github.io"' not in xml:
+              xml = xml.replace("</activity>", intent_block + "\n        </activity>", 1)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(xml)
+          EOF
+
+      - name: Build Debug APK
         run: |
+          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: APK dosyasini Actions altina yukle
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Yigit360-APK
+          name: Yigit360-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
