@@ -67,7 +67,8 @@ jobs:
 
       - name: Print Debug SHA-1 for Firebase
         run: |
-          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep "SHA1:" || true
+          cd android
+          ./gradlew signingReport | grep -E "Variant: debug|SHA1:|SHA-256:" || ./gradlew signingReport
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
