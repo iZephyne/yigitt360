@@ -9,5 +9,13 @@
       "izephyne.github.io",
       "yigit360-f33a7.firebaseapp.com"
     ]
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": [
+        "google.com"
+      ]
+    }
   }
 }
