@@ -1,0 +1,19 @@
+{
+  "name": "Yiğit360 — Aile Konum ve Güvenlik",
+  "short_name": "Yiğit360",
+  "description": "Ailenizle gerçek zamanlı konum paylaşımı, sürüş güvenliği ve SOS uygulaması.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#140F2D",
+  "theme_color": "#5B3DF5",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
