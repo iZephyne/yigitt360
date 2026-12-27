@@ -431,13 +431,16 @@
         fbDb = firebase.firestore();
         if (firebase.auth) {
           fbAuth = firebase.auth();
+          fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
           fbAuth.getRedirectResult().then((res) => {
             if (res && res.user) {
               applySignedInUser(res.user);
-              showToast(`Google ile giriş yapıldı: ${res.user.displayName || res.user.email}`);
+              showLoginSuccessBanner(res.user);
               if (!state.onboarded) renderObStep(2);
             }
-          }).catch(() => {});
+          }).catch((err) => {
+            if (err && err.code) showToast('Giriş hatası: ' + err.code);
+          });
           fbAuth.onAuthStateChanged((user) => {
             if (user) {
               state.userProfile.uid = user.uid;
@@ -475,23 +478,42 @@
       syncMemberMarkers();
     }
 
+    function showLoginSuccessBanner(user) {
+      const name = user.displayName || user.email || 'Kullanıcı';
+      showModal('Oturum Açma Başarılı ✓', `
+        <div class="text-center py-2">
+          <div class="mx-auto w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-3xl font-black mb-2">✓</div>
+          <div class="text-base font-black mb-1">Hoş geldin, ${escapeHtml(name)}!</div>
+          <p class="text-xs y-muted mb-4">Google hesabın başarıyla doğrulandı ve oturumun bu cihazda kaydedildi.</p>
+          <button id="btn-ok-login-ok" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black">Devam Et</button>
+        </div>
+      `);
+      document.getElementById('btn-ok-login-ok').addEventListener('click', closeModal);
+    }
+
     async function signInWithGoogle() {
       if (!fbAuth) { showToast('Firebase Auth yüklenemedi'); return; }
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const isWebView = /; wv\)|Capacitor/i.test(navigator.userAgent);
       try {
-        if (isMobile) {
-          showToast('Google giriş ekranına yönlendiriliyorsun...');
-          await fbAuth.signInWithRedirect(provider);
-        } else {
-          const res = await fbAuth.signInWithPopup(provider);
-          applySignedInUser(res.user);
-          showToast(`Google ile giriş yapıldı: ${res.user.displayName || res.user.email}`);
-          if (!state.onboarded) renderObStep(2);
-          else openProfileModal();
+        const res = await fbAuth.signInWithPopup(provider);
+        applySignedInUser(res.user);
+        showLoginSuccessBanner(res.user);
+        if (!state.onboarded) renderObStep(2);
+        else openProfileModal();
+      } catch (popupErr) {
+        if (isWebView || (popupErr && (popupErr.code === 'auth/popup-blocked' || popupErr.code === 'auth/operation-not-supported-in-this-environment'))) {
+          try {
+            showToast('Google girişine yönlendiriliyorsun...');
+            await fbAuth.signInWithRedirect(provider);
+            return;
+          } catch (redirErr) {
+            showToast('Google giriş hatası: ' + (redirErr.code || 'Bilinmiyor'));
+            return;
+          }
         }
-      } catch (err) {
+        const err = popupErr;
         if (err && err.code === 'auth/operation-not-allowed') {
           showToast('Firebase Console → Authentication → Google seçeneğini açmalısın.');
         } else if (err && err.code === 'auth/unauthorized-domain') {
