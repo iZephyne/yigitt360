@@ -134,7 +134,7 @@
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#5B3DF5] via-[#7C3AED] to-[#10B981] flex items-center justify-center shadow-lg">
-            <span class="text-white font-black text-xs tracking-tighter">Y<span class="text-[9px]">360</span></span>
+            <svg width="26" height="26" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="24" stroke="white" stroke-width="4.5"/><path d="M32 16C25.37 16 20 21.37 20 28C20 37 32 49 32 49C32 49 44 37 44 28C44 21.37 38.63 16 32 16Z" fill="white"/><circle cx="32" cy="27.5" r="5" fill="#633AF2"/></svg>
           </div>
           <div>
             <div class="text-base font-black leading-none">Yiğit360 <span class="text-[10px] font-bold text-emerald-300">v4.0</span></div>
@@ -171,7 +171,7 @@
     <div class="flex items-center gap-1.5 pointer-events-auto min-w-0">
       <div class="y-panel rounded-full pl-1.5 pr-1 py-1 flex items-center gap-1.5 min-w-0">
         <div class="w-8 h-8 rounded-full bg-gradient-to-br from-[#5B3DF5] via-[#7C3AED] to-[#10B981] flex items-center justify-center shrink-0">
-          <span class="text-white font-black text-[10px]">Y360</span>
+          <svg width="22" height="22" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="24" stroke="white" stroke-width="4.5"/><path d="M32 16C25.37 16 20 21.37 20 28C20 37 32 49 32 49C32 49 44 37 44 28C44 21.37 38.63 16 32 16Z" fill="white"/><circle cx="32" cy="27.5" r="5" fill="#633AF2"/></svg>
         </div>
         <button id="btn-circle-switcher" class="flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full text-left min-w-0">
           <div class="min-w-0">
@@ -1070,7 +1070,7 @@
       showModal('Profil & Hesap', `
         <div class="space-y-3">
           <button id="btn-google-login" class="w-full py-2.5 rounded-xl bg-white border border-gray-300 text-gray-800 text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm">
-            <span>🔵</span> Google ile Oturum Aç
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg> Google ile Oturum Aç
           </button>
           <form id="f-prof" class="space-y-2.5 pt-2 border-t border-[var(--y-border)]">
             <input id="pf-name" value="${escapeHtml(u.name)}" placeholder="Ad Soyad" class="w-full px-3 py-2.5 rounded-xl y-card-alt text-xs font-semibold" />
@@ -1174,7 +1174,7 @@
         b.innerHTML = `
           <h1 class="text-xl font-black mb-1">Yiğit360'a Hoş Geldin</h1>
           <p class="text-xs text-violet-200 mb-4">Google ile oturum aç veya bilgilerini gir.</p>
-          <button id="ob-google" class="w-full py-3 rounded-2xl bg-white text-gray-800 text-xs font-black flex items-center justify-center gap-2 mb-3">🔵 Google ile Oturum Aç</button>
+          <button id="ob-google" class="w-full py-3 rounded-2xl bg-white text-gray-800 text-xs font-black flex items-center justify-center gap-2 mb-3"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg> Google ile Oturum Aç</button>
           <form id="ob-f1" class="space-y-2.5">
             <input id="ob-name" required value="${escapeHtml(obDraft.name)}" placeholder="Ad Soyad" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 text-xs" />
             <input id="ob-phone" value="${escapeHtml(obDraft.phone)}" placeholder="Telefon Numarası (05xx...)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 text-xs" />
