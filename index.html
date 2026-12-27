@@ -308,6 +308,7 @@
     </div>
   </div>
 
+    <div id="recaptcha-container"></div>
   <div id="toast-wrap" class="fixed top-14 left-1/2 -translate-x-1/2 z-[1400] flex flex-col items-center gap-1.5 pointer-events-none"></div>
 
   <script>
@@ -430,6 +431,13 @@
         fbDb = firebase.firestore();
         if (firebase.auth) {
           fbAuth = firebase.auth();
+          fbAuth.getRedirectResult().then((res) => {
+            if (res && res.user) {
+              applySignedInUser(res.user);
+              showToast(`Google ile giriş yapıldı: ${res.user.displayName || res.user.email}`);
+              if (!state.onboarded) renderObStep(2);
+            }
+          }).catch(() => {});
           fbAuth.onAuthStateChanged((user) => {
             if (user) {
               state.userProfile.uid = user.uid;
@@ -448,30 +456,88 @@
       } catch (e) { fbReady = false; updateCloudDot(); }
     }
 
+    let phoneConfirmResult = null;
+    let recaptchaVerifier = null;
+
+    function applySignedInUser(u) {
+      if (!u) return;
+      state.userProfile.uid = u.uid;
+      if (u.displayName) state.userProfile.name = u.displayName;
+      if (u.email) state.userProfile.email = u.email;
+      if (u.phoneNumber) state.userProfile.phone = u.phoneNumber;
+      if (u.photoURL) state.userProfile.photoURL = u.photoURL;
+      obDraft.name = state.userProfile.name || obDraft.name;
+      obDraft.email = state.userProfile.email || obDraft.email;
+      obDraft.phone = state.userProfile.phone || obDraft.phone;
+      saveState();
+      updateHeader();
+      pushSelfToCloud();
+      syncMemberMarkers();
+    }
+
     async function signInWithGoogle() {
       if (!fbAuth) { showToast('Firebase Auth yüklenemedi'); return; }
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        const res = await fbAuth.signInWithPopup(provider);
-        const u = res.user;
-        state.userProfile.uid = u.uid;
-        state.userProfile.name = u.displayName || state.userProfile.name || 'Kullanıcı';
-        state.userProfile.email = u.email || '';
-        state.userProfile.photoURL = u.photoURL || '';
-        obDraft.name = state.userProfile.name;
-        obDraft.email = state.userProfile.email;
-        saveState();
-        showToast(`Google ile giriş yapıldı: ${u.displayName || u.email}`);
-        if (!state.onboarded) renderObStep(2);
-        else { pushSelfToCloud(); syncMemberMarkers(); openProfileModal(); }
+        if (isMobile) {
+          showToast('Google giriş ekranına yönlendiriliyorsun...');
+          await fbAuth.signInWithRedirect(provider);
+        } else {
+          const res = await fbAuth.signInWithPopup(provider);
+          applySignedInUser(res.user);
+          showToast(`Google ile giriş yapıldı: ${res.user.displayName || res.user.email}`);
+          if (!state.onboarded) renderObStep(2);
+          else openProfileModal();
+        }
       } catch (err) {
         if (err && err.code === 'auth/operation-not-allowed') {
           showToast('Firebase Console → Authentication → Google seçeneğini açmalısın.');
         } else if (err && err.code === 'auth/unauthorized-domain') {
           showToast('Firebase Auth → Authorized domains içine izephyne.github.io ekle.');
         } else {
-          showToast('Google girişi başarısız: ' + (err.code || 'İzin/ağ hatası'));
+          showToast('Google girişi hatası: ' + (err.code || err.message || 'Bilinmiyor'));
         }
+      }
+    }
+
+    async function sendSmsCode(rawPhone) {
+      if (!fbAuth) { showToast('Firebase Auth hazır değil'); return false; }
+      let phone = String(rawPhone || '').replace(/\s+/g, '');
+      if (phone.startsWith('0')) phone = '+90' + phone.slice(1);
+      else if (!phone.startsWith('+')) phone = '+90' + phone;
+      if (phone.length < 12) { showToast('Geçerli telefon gir (05xx xxx xx xx)'); return false; }
+      try {
+        if (!recaptchaVerifier) {
+          recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { size: 'invisible' });
+        }
+        showToast('SMS doğrulama kodu gönderiliyor...');
+        phoneConfirmResult = await fbAuth.signInWithPhoneNumber(phone, recaptchaVerifier);
+        showToast(`SMS kodu gönderildi: ${phone}`);
+        return true;
+      } catch (err) {
+        if (err && err.code === 'auth/operation-not-allowed') {
+          showToast('Firebase Console → Authentication → Phone seçeneğini açmalısın.');
+        } else if (err && err.code === 'auth/billing-not-enabled') {
+          showToast('Gerçek SMS için Firebase Blaze planı veya test numarası gerekir.');
+        } else {
+          showToast('SMS hatası: ' + (err.code || 'Gönderilemedi'));
+        }
+        return false;
+      }
+    }
+
+    async function verifySmsCode(code) {
+      if (!phoneConfirmResult) { showToast('Önce SMS kodu gönder'); return false; }
+      try {
+        const res = await phoneConfirmResult.confirm(String(code || '').trim());
+        applySignedInUser(res.user);
+        showToast('Telefon doğrulandı!');
+        return true;
+      } catch (err) {
+        showToast('SMS kodu hatalı veya süresi doldu.');
+        return false;
       }
     }
 
@@ -1010,10 +1076,25 @@
             <input id="pf-name" value="${escapeHtml(u.name)}" placeholder="Ad Soyad" class="w-full px-3 py-2.5 rounded-xl y-card-alt text-xs font-semibold" />
             <input id="pf-phone" value="${escapeHtml(u.phone)}" placeholder="Telefon (05xx...)" class="w-full px-3 py-2.5 rounded-xl y-card-alt text-xs font-semibold" />
             <input id="pf-email" value="${escapeHtml(u.email)}" placeholder="E-posta" class="w-full px-3 py-2.5 rounded-xl y-card-alt text-xs font-semibold" />
+            <div class="flex gap-2">
+              <button type="button" id="btn-send-sms-prof" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">SMS Kodu Gönder</button>
+            </div>
+            <div id="sms-code-wrap" class="hidden flex gap-2">
+              <input id="pf-sms-code" placeholder="6 haneli SMS kodu" class="flex-1 px-3 py-2 rounded-xl y-card-alt text-xs font-mono text-center" />
+              <button type="button" id="btn-verify-sms-prof" class="px-3 py-2 rounded-xl bg-[#5B3DF5] text-white text-[11px] font-extrabold">Doğrula</button>
+            </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-[#5B3DF5] text-white text-xs font-black">Profili Kaydet</button>
           </form>
         </div>`);
       document.getElementById('btn-google-login').addEventListener('click', signInWithGoogle);
+      document.getElementById('btn-send-sms-prof').addEventListener('click', async () => {
+        const ok = await sendSmsCode(document.getElementById('pf-phone').value);
+        if (ok) document.getElementById('sms-code-wrap').classList.remove('hidden');
+      });
+      document.getElementById('btn-verify-sms-prof').addEventListener('click', async () => {
+        const ok = await verifySmsCode(document.getElementById('pf-sms-code').value);
+        if (ok) openProfileModal();
+      });
       document.getElementById('f-prof').addEventListener('submit', (e) => {
         e.preventDefault();
         u.name = document.getElementById('pf-name').value.trim();
