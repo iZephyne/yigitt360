@@ -301,7 +301,7 @@
   </section>
 
   <!-- Modal -->
-  <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/50 z-[1250] flex items-center justify-center p-4">
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/50 z-[3000] flex items-center justify-center p-4">
     <div class="y-panel rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="px-5 py-4 border-b border-[var(--y-border)] flex items-center justify-between">
         <h3 id="modal-title" class="text-base font-black">Başlık</h3>
@@ -312,7 +312,7 @@
   </div>
 
     <div id="recaptcha-container"></div>
-  <div id="toast-wrap" class="fixed top-14 left-1/2 -translate-x-1/2 z-[1400] flex flex-col items-center gap-1.5 pointer-events-none"></div>
+  <div id="toast-wrap" class="fixed top-14 left-1/2 -translate-x-1/2 z-[3100] flex flex-col items-center gap-1.5 pointer-events-none"></div>
 
   <script>
     // =========================================================
@@ -499,31 +499,47 @@
       const nativeAuth = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
       if (nativeAuth && typeof nativeAuth.signInWithGoogle === 'function') {
         try {
+          showToast('Google hesabı doğrulanıyor...');
           const result = await nativeAuth.signInWithGoogle();
           const idToken = result && result.credential && result.credential.idToken;
+          let finalUser = null;
           if (idToken) {
-            const cred = firebase.auth.GoogleAuthProvider.credential(idToken);
-            const res = await fbAuth.signInWithCredential(cred);
-            applySignedInUser(res.user);
-            showLoginSuccessBanner(res.user);
+            try {
+              const cred = firebase.auth.GoogleAuthProvider.credential(idToken);
+              const res = await fbAuth.signInWithCredential(cred);
+              finalUser = res.user;
+            } catch (credErr) {
+              if (result && result.user) {
+                finalUser = {
+                  uid: result.user.uid,
+                  displayName: result.user.displayName,
+                  email: result.user.email,
+                  phoneNumber: result.user.phoneNumber,
+                  photoURL: result.user.photoUrl || result.user.photoURL
+                };
+              } else {
+                throw credErr;
+              }
+            }
           } else if (result && result.user) {
-            const u = {
+            finalUser = {
               uid: result.user.uid,
               displayName: result.user.displayName,
               email: result.user.email,
               phoneNumber: result.user.phoneNumber,
               photoURL: result.user.photoUrl || result.user.photoURL
             };
-            applySignedInUser(u);
-            showLoginSuccessBanner(u);
           } else {
-            throw new Error('Google kimlik bilgisi alınamadı');
+            throw new Error('Google kimlik bilgisi boş döndü');
           }
+          applySignedInUser(finalUser);
           if (!state.onboarded) renderObStep(2);
           else openProfileModal();
+          showLoginSuccessBanner(finalUser);
           return;
         } catch (nativeErr) {
-          showToast('Google girişi: ' + (nativeErr && (nativeErr.message || nativeErr.code) || 'İptal edildi'));
+          const msg = (nativeErr && (nativeErr.message || nativeErr.code)) || 'İptal edildi';
+          showToast('Google girişi: ' + msg);
           return;
         }
       }
