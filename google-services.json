@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1048673918526",
+    "project_id": "yigit360-f33a7",
+    "storage_bucket": "yigit360-f33a7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1048673918526:android:ddc6de4315f1c6aebafb6f",
+        "android_client_info": {
+          "package_name": "com.yigit360.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1048673918526-qul3usshulg801qdhcrb2ub31bk3gn74.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.yigit360.app",
+            "certificate_hash": "fcc1f8100f436788fa6354890a3f488c740a40df"
+          }
+        },
+        {
+          "client_id": "1048673918526-196rr6fd6391vg673ib5jn948gdos745.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwsSeD4lFhvUOsH0grObtpel_5obt-ti4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1048673918526-196rr6fd6391vg673ib5jn948gdos745.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
